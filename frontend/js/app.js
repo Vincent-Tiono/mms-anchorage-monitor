@@ -38,6 +38,14 @@ function showPage(page, el) {
     renderWeatherForecast(document.getElementById('content'));
     return;
   }
+  if (page === 'booking-single-order') {
+    renderBookingSingleOrder(document.getElementById('content'));
+    return;
+  }
+  if (page === 'booking-join-cargo') {
+    renderBookingJoinCargo(document.getElementById('content'));
+    return;
+  }
   const content = pages[page];
   document.getElementById('content').innerHTML = typeof content === 'function' ? content() : content;
 }
@@ -50,6 +58,16 @@ function toggleData() {
 function toggleWeather() {
   document.getElementById('weatherSubmenu').classList.toggle('open');
   document.getElementById('weatherChevron').classList.toggle('open');
+}
+
+function toggleBookingOrder() {
+  document.getElementById('bookingOrderSubmenu').classList.toggle('open');
+  document.getElementById('bookingOrderChevron').classList.toggle('open');
+}
+
+function toggleRegular() {
+  document.getElementById('regularSubmenu').classList.toggle('open');
+  document.getElementById('regularChevron').classList.toggle('open');
 }
 
 function toggleSidebar() {

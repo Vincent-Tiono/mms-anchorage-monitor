@@ -37,51 +37,48 @@ async function apiFetch(url, opts) {
   return res;
 }
 
+const PDP_VESSEL_IMG = 'img/pdp.jpg';
+const PDP_EYE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
+
 function authShell(bodyHtml) {
-  return `
-    <div class="auth-screen">
-      <div class="auth-panel">
-        <div class="auth-brand">
-          <div class="auth-brand-mark">PDP</div>
-          <h1>Prima Dermaga Perkasa</h1>
-          <p>Sistem manajemen bongkar muat &amp; dokumen perusahaan.</p>
-        </div>
-        <div class="auth-form-side">
-          ${bodyHtml}
-        </div>
-      </div>
-    </div>
-  `;
+  return `<div class="auth-screen"><div class="pdp-plate">${bodyHtml}</div></div>`;
 }
 
 function renderLogin(flash) {
   document.getElementById('appRoot').style.display = 'none';
-  const flashHtml = flash ? `<div class="auth-flash">${flash}</div>` : '';
+  const flashHtml = flash ? `<div class="pdp-flash">${flash}</div>` : '';
   document.getElementById('authRoot').innerHTML = authShell(`
-    <h2>Masuk ke akun Anda</h2>
-    <p class="auth-subtitle">Masukkan email dan password terdaftar.</p>
-    ${flashHtml}
-    <div class="auth-error" id="loginError" style="display:none;"></div>
-    <form onsubmit="return handleLogin(event)">
-      <div class="auth-field">
-        <label>Email</label>
-        <input type="email" id="loginEmail" required autocomplete="username" value="traffic@mhucoal.co.id">
-      </div>
-      <div class="auth-field">
-        <label>Password</label>
-        <div class="auth-password-wrap">
-          <input type="password" id="loginPassword" required autocomplete="current-password">
-          <button type="button" class="auth-eye" onclick="toggleReveal('loginPassword', this)">👁</button>
+    <div class="pdp-hero">
+      <img src="${PDP_VESSEL_IMG}" alt="MV Permata Borneo 1">
+    </div>
+    <div class="pdp-caption">
+      <span class="pdp-cap pdp-cap-accent">MV Permata Borneo 1 — Floating transshipment crane</span>
+      <span class="pdp-cap pdp-cap-muted">Muara Berau · 00°21′S</span>
+    </div>
+    <div class="pdp-body">
+      <div class="pdp-head-row">
+        <div class="pdp-badge">PDP</div>
+        <div>
+          <h2>Masuk ke akun Anda</h2>
+          <div class="pdp-sub">Prima Dermaga Perkasa — manajemen bongkar muat &amp; dokumen</div>
         </div>
       </div>
-      <div class="auth-row">
-        <label class="auth-checkbox"><input type="checkbox" id="loginRemember"> Ingat saya</label>
-        <button type="submit" class="auth-btn" id="loginSubmit">Masuk</button>
-      </div>
-    </form>
-    <div class="auth-links">
-      <a href="#" onclick="alert('Hubungi admin untuk reset password.'); return false;">Lupa password?</a>
-      <a href="#" onclick="renderRegister(); return false;">Belum punya akun? Daftar</a>
+      ${flashHtml}
+      <div class="pdp-error" id="loginError" style="display:none;"></div>
+      <form onsubmit="return handleLogin(event)">
+        <div class="pdp-grid-2" style="margin-bottom:18px">
+          <div class="pdp-field"><span class="pdp-lbl">Email</span><input class="pdp-in" type="email" id="loginEmail" required autocomplete="username" value="traffic@mhucoal.co.id"></div>
+          <div class="pdp-field"><span class="pdp-lbl">Password</span><input class="pdp-in" type="password" id="loginPassword" required autocomplete="current-password"></div>
+        </div>
+        <div class="pdp-row" style="margin-bottom:18px">
+          <label class="pdp-check"><input type="checkbox" id="loginRemember"> Ingat saya</label>
+          <div class="pdp-row-actions">
+            <a class="pdp-link" href="#" onclick="alert('Hubungi admin untuk reset password.'); return false;">Lupa password?</a>
+            <button type="submit" class="pdp-btn" id="loginSubmit">Masuk</button>
+          </div>
+        </div>
+        <div class="pdp-footer">Belum punya akun? <a class="pdp-link" href="#" onclick="renderRegister(); return false;">Daftar</a></div>
+      </form>
     </div>
   `);
 }
@@ -89,31 +86,43 @@ function renderLogin(flash) {
 function renderRegister() {
   document.getElementById('appRoot').style.display = 'none';
   document.getElementById('authRoot').innerHTML = authShell(`
-    <h2>Buat akun baru</h2>
-    <p class="auth-subtitle">Daftar untuk mengakses sistem.</p>
-    <div class="auth-error" id="registerError" style="display:none;"></div>
-    <form onsubmit="return handleRegister(event)">
-      <div class="auth-field">
-        <label>Nama</label>
-        <input type="text" id="registerName" required autocomplete="name">
-      </div>
-      <div class="auth-field">
-        <label>Email</label>
-        <input type="email" id="registerEmail" required autocomplete="username">
-      </div>
-      <div class="auth-field">
-        <label>Password</label>
-        <div class="auth-password-wrap">
-          <input type="password" id="registerPassword" required minlength="6" autocomplete="new-password">
-          <button type="button" class="auth-eye" onclick="toggleReveal('registerPassword', this)">👁</button>
+    <div class="pdp-hero pdp-hero--compact">
+      <img src="${PDP_VESSEL_IMG}" alt="MV Permata Borneo 1">
+    </div>
+    <div class="pdp-caption">
+      <span class="pdp-cap pdp-cap-accent">MV Permata Borneo 1 — Floating transshipment crane</span>
+      <span class="pdp-cap pdp-cap-muted">Pendaftaran akun · Langkah 1 dari 2</span>
+    </div>
+    <div class="pdp-body">
+      <div class="pdp-head-row">
+        <div class="pdp-badge">PDP</div>
+        <div>
+          <h2>Buat akun baru</h2>
+          <div class="pdp-sub">Daftar untuk mengakses sistem bongkar muat.</div>
         </div>
       </div>
-      <div class="auth-row auth-row-end">
-        <button type="submit" class="auth-btn" id="registerSubmit">Daftar</button>
-      </div>
-    </form>
-    <div class="auth-links">
-      <a href="#" onclick="renderLogin(); return false;">Sudah punya akun? Masuk</a>
+      <div class="pdp-error" id="registerError" style="display:none;"></div>
+      <form onsubmit="return handleRegister(event)">
+        <div class="pdp-field" style="margin-bottom:18px">
+          <span class="pdp-lbl">Nama lengkap</span>
+          <input class="pdp-in" type="text" id="registerName" required autocomplete="name">
+        </div>
+        <div class="pdp-grid-2" style="margin-bottom:18px">
+          <div class="pdp-field"><span class="pdp-lbl">Email kerja</span><input class="pdp-in" type="email" id="registerEmail" required autocomplete="username"></div>
+          <div class="pdp-field">
+            <span class="pdp-lbl">Password</span>
+            <div class="pdp-pass-wrap">
+              <input class="pdp-in" type="password" id="registerPassword" autocomplete="new-password">
+              <button type="button" class="pdp-eye" onclick="toggleReveal('registerPassword', this)">${PDP_EYE_ICON}</button>
+            </div>
+          </div>
+        </div>
+        <label class="pdp-check" style="margin-bottom:18px"><input type="checkbox" id="registerTerms" required>Saya menyetujui ketentuan penggunaan sistem PDP.</label>
+        <div class="pdp-footer">
+          <span>Sudah punya akun? <a class="pdp-link" href="#" onclick="renderLogin(); return false;">Masuk</a></span>
+          <button type="submit" class="pdp-btn" id="registerSubmit">Daftar</button>
+        </div>
+      </form>
     </div>
   `);
 }
@@ -173,8 +182,7 @@ async function handleRegister(evt) {
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Registrasi gagal');
-    setToken(data.token, false);
-    showApp();
+    renderLogin('Akun berhasil dibuat, silakan login.');
   } catch (err) {
     errEl.textContent = err.message;
     errEl.style.display = 'block';

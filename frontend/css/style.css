@@ -1,5 +1,5 @@
 :root {
-  --sidebar-bg: #add8e6;
+  --sidebar-bg: #e8f0fe;
   --sidebar-active: #2196f3;
   --sidebar-text: #1a3a4a;
   --sidebar-text-dim: #33566a;
@@ -124,6 +124,21 @@ body {
 }
 .subitem:hover { background: rgba(255,255,255,0.35); }
 .subitem.active { color: var(--sidebar-active); font-weight: 600; }
+
+.subitem-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px 9px 14px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--sidebar-text);
+  border-radius: 6px;
+}
+.subitem-group:hover { background: rgba(255,255,255,0.35); }
+.subitem-group .nav-chevron svg { width: 12px; height: 12px; }
+.submenu-nested { margin-left: 14px; }
 
 /* Others (Settings / Support) */
 .sidebar-others { padding: 8px 12px; border-top: 1px solid rgba(0,0,0,0.08); }
@@ -260,6 +275,48 @@ body {
 .btn-next { background: #16a08a; }
 .btn-next:hover { background: #128f7b; }
 .btn[disabled] { opacity: 0.6; cursor: wait; }
+
+/* Booking Order */
+.bo-section-title { font-size: 15px; font-weight: 700; color: #222; margin: 0 0 16px; }
+.bo-card { background: #fff; border: 1px solid #e2e5e9; border-radius: 6px; padding: 24px 28px; margin-bottom: 20px; }
+.bo-toolbar { display: flex; justify-content: flex-end; gap: 10px; margin-bottom: 20px; }
+.btn-outline { background: #fff; color: #444; border: 1px solid #cdd3d9; }
+.btn-outline:hover { background: #f4f6f9; }
+.btn-export { background: #1a9c5a; }
+.btn-export:hover { background: #168a4f; }
+.btn-icon { display: inline-flex; align-items: center; gap: 6px; }
+.btn-icon svg { width: 14px; height: 14px; }
+.bo-table-wrap { overflow-x: auto; }
+.bo-table-wrap .doc-table { min-width: 1200px; }
+.bo-table-wrap .doc-table th { white-space: nowrap; background: #fafbfc; }
+.status-pill { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 700; letter-spacing: 0.02em; }
+.status-onprogress { background: #fff3cd; color: #8a6d00; }
+.status-done { background: #d4f4e2; color: #147a45; }
+.status-cancel { background: #fde2e1; color: #c62828; }
+.status-pending { background: #e6edf5; color: #3a5a80; }
+.yesno-pill { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; font-size: 12px; font-weight: 700; }
+.yesno-yes { background: #d4f4e2; color: #147a45; }
+.yesno-no { background: #fde2e1; color: #c62828; }
+.bo-empty-cell { color: #9aa3ad; }
+.bo-toolbar-split { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 20px; }
+.bo-expand-btn {
+  width: 30px; height: 30px; border: none; border-radius: 4px; cursor: pointer;
+  background: #16a0a8; color: #fff; display: inline-flex; align-items: center; justify-content: center;
+  transition: transform 0.15s;
+}
+.bo-expand-btn:hover { background: #128c93; }
+.bo-expand-btn.open svg { transform: rotate(180deg); }
+.bo-expand-btn svg { width: 14px; height: 14px; transition: transform 0.15s; }
+.bo-detail-row td { background: #f7f9fb; padding: 18px 22px; font-size: 13px; color: #555; }
+.bo-pagination { display: flex; align-items: center; justify-content: space-between; padding: 16px 22px; flex-wrap: wrap; gap: 12px; }
+.bo-pagination-left { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #444; }
+.bo-pagination-left select { padding: 6px 8px; border: 1px solid #cdd3d9; border-radius: 4px; }
+.bo-pagination-nav { display: flex; gap: 6px; }
+.bo-pagination-nav button {
+  min-width: 32px; height: 32px; border: 1px solid #cdd3d9; background: #fff; border-radius: 4px; cursor: pointer; font-size: 14px;
+}
+.bo-pagination-nav button.active { background: var(--sidebar-active); color: #fff; border-color: var(--sidebar-active); }
+.bo-pagination-nav button:disabled { opacity: 0.5; cursor: not-allowed; }
 
 /* Dokumen */
 .doc-card { background: #fff; border: 1px solid #e2e5e9; border-radius: 4px; overflow: hidden; }

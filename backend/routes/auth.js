@@ -17,7 +17,6 @@ function signToken(user, remember) {
 router.post('/register', async (req, res) => {
   const { email, password, name } = req.body;
   if (!email || !password) return res.status(400).json({ error: 'email dan password wajib diisi' });
-  if (password.length < 6) return res.status(400).json({ error: 'password minimal 6 karakter' });
 
   const [existing] = await pool.query('SELECT id FROM users WHERE email = ?', [email]);
   if (existing.length) return res.status(409).json({ error: 'email sudah terdaftar' });
