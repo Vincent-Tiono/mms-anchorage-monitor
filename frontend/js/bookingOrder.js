@@ -38,30 +38,30 @@ function boFilterFieldHtml(label, inputHtml) {
 function boFilterFormHtml() {
   return `
     <div class="bo-card">
-      <div class="bo-section-title">Order Info</div>
+      <div class="bo-section-title">Informasi Order</div>
       <div class="ci-grid" style="margin-bottom:24px;">
-        ${boFilterFieldHtml('Booking Number', `<input type="text" id="boFilterBookingNumber" placeholder="Cari nomor booking">`)}
+        ${boFilterFieldHtml('Nomor Booking', `<input type="text" id="boFilterBookingNumber" placeholder="Cari nomor booking">`)}
         ${boFilterFieldHtml('Tanggal Booking', `<input type="text" id="boFilterDate" placeholder="dd-MM-yyyy - dd-MM-yyyy">`)}
         ${boFilterFieldHtml('Status Order', `
           <select id="boFilterStatus">
-            <option value="ALL">ALL</option>
-            <option value="ONPROGRESS">Onprogress</option>
-            <option value="DONE">Done</option>
-            <option value="CANCEL">Cancel</option>
+            <option value="ALL">Semua</option>
+            <option value="ONPROGRESS">Sedang Berjalan</option>
+            <option value="DONE">Selesai</option>
+            <option value="CANCEL">Batal</option>
           </select>
         `)}
       </div>
-      <div class="bo-section-title">Vessel &amp; Party</div>
+      <div class="bo-section-title">Kapal &amp; Pihak Terkait</div>
       <div class="ci-grid" style="margin-bottom:24px;">
-        ${boFilterFieldHtml('Vessel', `<select id="boFilterVessel"><option value="">Pilih Kapal</option></select>`)}
-        ${boFilterFieldHtml('Vessel Type', `<select id="boFilterVesselType"><option value="ALL">ALL</option></select>`)}
-        ${boFilterFieldHtml('Surveyor', `<select id="boFilterSurveyor"><option value="">Pilih Client</option></select>`)}
+        ${boFilterFieldHtml('Kapal', `<select id="boFilterVessel"><option value="">Pilih Kapal</option></select>`)}
+        ${boFilterFieldHtml('Jenis Kapal', `<select id="boFilterVesselType"><option value="ALL">Semua</option></select>`)}
+        ${boFilterFieldHtml('Surveyor', `<select id="boFilterSurveyor"><option value="">Pilih Klien</option></select>`)}
         ${boFilterFieldHtml('Unit FC', `<select id="boFilterUnitFc"><option value="">Pilih Unit</option></select>`)}
       </div>
-      <div class="bo-section-title">Handling</div>
+      <div class="bo-section-title">Penanganan</div>
       <div class="ci-grid">
-        ${boFilterFieldHtml('Mooring', `<select id="boFilterMooring"><option value="">Pilih Client</option></select>`)}
-        ${boFilterFieldHtml('Fender', `<select id="boFilterFender"><option value="">Pilih Client</option></select>`)}
+        ${boFilterFieldHtml('Mooring', `<select id="boFilterMooring"><option value="">Pilih Klien</option></select>`)}
+        ${boFilterFieldHtml('Fender', `<select id="boFilterFender"><option value="">Pilih Klien</option></select>`)}
       </div>
     </div>
     <div class="bo-toolbar">
@@ -101,9 +101,9 @@ function boTableHtml(rows) {
       <table class="doc-table">
         <thead>
           <tr>
-            <th>#</th><th>Status</th><th>Shipping Type</th><th>Vessel</th><th>Vessel Type</th>
-            <th>PBM</th><th>Book Number</th><th>ETA</th><th>Cargo Loading Plan</th>
-            <th>Final Cargo</th><th>Completed Loading</th><th>Join Cargo</th><th>Join Cargo Code</th><th>Aksi</th>
+            <th>#</th><th>Status</th><th>Jenis Pengiriman</th><th>Kapal</th><th>Jenis Kapal</th>
+            <th>PBM</th><th>Nomor Booking</th><th>ETA</th><th>Rencana Muat</th>
+            <th>Kargo Akhir</th><th>Pemuatan Selesai</th><th>Join Cargo</th><th>Kode Join Cargo</th><th>Aksi</th>
           </tr>
         </thead>
         <tbody>${rows.length ? rows.map(boRowHtml).join('') : `<tr><td colspan="14" class="bo-empty-cell" style="text-align:center;padding:24px;">Tidak ada data</td></tr>`}</tbody>
@@ -115,8 +115,8 @@ function boTableHtml(rows) {
 function renderBookingSingleOrder(contentEl) {
   contentEl.innerHTML = `
     <div class="page-head">
-      <h1>Single Order</h1>
-      <div class="breadcrumb">Booking Order / Regular <span class="current">/ Single Order</span></div>
+      <h1>Order Tunggal</h1>
+      <div class="breadcrumb">Shipping Order / Reguler <span class="current">/ Order Tunggal</span></div>
     </div>
     ${boFilterFormHtml()}
     ${boTableHtml(BO_MOCK_DATA)}
@@ -135,7 +135,7 @@ function boSearch() {
 }
 
 function boExport() {
-  const headers = ['Status', 'Shipping Type', 'Vessel', 'Vessel Type', 'PBM', 'Book Number', 'ETA', 'Cargo Loading Plan', 'Final Cargo', 'Completed Loading', 'Join Cargo', 'Join Cargo Code'];
+  const headers = ['Status', 'Jenis Pengiriman', 'Kapal', 'Jenis Kapal', 'PBM', 'Nomor Booking', 'ETA', 'Rencana Muat', 'Kargo Akhir', 'Pemuatan Selesai', 'Join Cargo', 'Kode Join Cargo'];
   const rows = BO_MOCK_DATA.map(r => [r.status, r.shippingType, r.vessel, r.vesselType, r.pbm, r.bookNumber, r.eta, r.cargoLoadingPlan, r.finalCargo, r.completedLoading, r.joinCargo ? 'Ya' : 'Tidak', r.joinCargoCode]);
   const csv = [headers, ...rows].map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
   const blob = new Blob([csv], { type: 'text/csv' });
@@ -148,11 +148,234 @@ function boExport() {
 }
 
 function boAdd() {
-  alert('Tambah Booking Order — form coming soon.');
+  renderBookingOrderForm(document.getElementById('content'));
+}
+
+// --- Booking Order Form (Tambah) ---
+
+const BOF_COUNTRIES = ['Indonesia', 'Singapura', 'Malaysia', 'China', 'Jepang', 'Korea Selatan'];
+const BOF_CARGO_TYPES = ['Batu Bara', 'Nikel', 'Pupuk', 'Semen', 'Container', 'General Cargo'];
+const BOF_AGENTS = ['PT. WAHYU LANGGENG', 'PT. SAMUDERA AGENCY', 'PT. PELAYARAN NUSANTARA'];
+const BOF_SURVEYORS = ['PT. SUCOFINDO', 'PT. SURVEYOR INDONESIA', 'PT. GEOSERVICES'];
+
+let BOF_ID_SEQ = 1;
+const BOF_STATE = { shippingInstructions: [], form3Ds: [] };
+
+function bofFieldHtml(label, inputHtml, required) {
+  return `<div class="ci-field"><label>${label}${required ? ' <span class="req">*</span>' : ''}</label>${inputHtml}</div>`;
+}
+
+function bofOptionsHtml(values) {
+  return values.map(v => `<option value="${pcEscapeHtml(v)}">${pcEscapeHtml(v)}</option>`).join('');
+}
+
+function bofVesselSectionHtml() {
+  const vessels = [...new Set(BO_MOCK_DATA.map(r => r.vessel))];
+  return `
+    <div class="bo-card">
+      <div class="bof-hint-row">
+        <div class="bo-section-title" style="margin:0;">Choose Available Vessel</div>
+        <span>Click <a class="bof-link" onclick="bofAddVessel()">disini</a> untuk tambah kapal</span>
+      </div>
+      <div class="ci-grid">
+        ${bofFieldHtml('Vessel', `<select id="bofVessel"><option value="">Pilih Kapal</option>${bofOptionsHtml(vessels)}</select>`, true)}
+        ${bofFieldHtml('Vessel Type', `
+          <div style="display:flex;gap:24px;height:42px;align-items:center;">
+            <label style="font-weight:400;display:flex;align-items:center;gap:6px;"><input type="radio" name="bofVesselType" value="Gear"> Gear</label>
+            <label style="font-weight:400;display:flex;align-items:center;gap:6px;"><input type="radio" name="bofVesselType" value="Gearless"> Gearless</label>
+          </div>
+        `, true)}
+      </div>
+    </div>
+  `;
+}
+
+function bofDetailSectionHtml() {
+  const mtInputHtml = (id) => `
+    <div style="position:relative;">
+      <input type="number" id="${id}" style="padding-right:44px;">
+      <span style="position:absolute;right:1px;top:1px;bottom:1px;background:#eef1f4;border-left:1px solid #cdd3d9;border-radius:0 4px 4px 0;display:flex;align-items:center;padding:0 12px;font-size:13px;color:#555;">MT</span>
+    </div>
+  `;
+  return `
+    <div class="bo-card">
+      <div class="ci-grid" style="margin-bottom:22px;">
+        ${bofFieldHtml('Estimate Arrival', `<input type="text" id="bofEta" placeholder="dd-MM-yyyy">`, true)}
+        ${bofFieldHtml('Estimate Departure', `<input type="text" id="bofEtd" placeholder="dd-MM-yyyy">`, true)}
+        ${bofFieldHtml('Country Destination', `<select id="bofCountry"><option value="">Pilih Negara</option>${bofOptionsHtml(BOF_COUNTRIES)}</select>`)}
+        ${bofFieldHtml('Shipping Destination', `<input type="text" id="bofShippingDestination">`)}
+      </div>
+      <div class="ci-grid" style="margin-bottom:22px;">
+        <div class="ci-field">
+          <label>Loading Point <a class="bof-link" style="margin-left:8px;font-weight:600;font-size:13px;" onclick="bofAddLoadingPoint()">Tambah Loading Point</a></label>
+          <select id="bofLoadingPoint"><option value="">Pilih Loading Point</option></select>
+        </div>
+        ${bofFieldHtml('Stowage Plan', mtInputHtml('bofStowagePlan'))}
+        ${bofFieldHtml('Cargo Loading Plan', mtInputHtml('bofCargoLoadingPlan'))}
+        ${bofFieldHtml('Scope of Work', `
+          <select id="bofScopeOfWork">
+            <option value="LOADING">LOADING</option>
+            <option value="DISCHARGING">DISCHARGING</option>
+            <option value="LOADING_DISCHARGING">LOADING &amp; DISCHARGING</option>
+          </select>
+        `)}
+      </div>
+      <div class="ci-grid">
+        ${bofFieldHtml('Kind of Cargo', `<select id="bofKindOfCargo"><option value="">Pilih Payload Type</option>${bofOptionsHtml(BOF_CARGO_TYPES)}</select>`)}
+        ${bofFieldHtml('Lay Can From', `<input type="text" id="bofLayCanFrom" placeholder="dd-MM-yyyy">`)}
+        ${bofFieldHtml('Lay Can to', `<input type="text" id="bofLayCanTo" placeholder="dd-MM-yyyy">`)}
+        ${bofFieldHtml('Agent', `<select id="bofAgent"><option value="">Pilih Agent</option>${bofOptionsHtml(BOF_AGENTS)}</select>`)}
+      </div>
+    </div>
+  `;
+}
+
+function bofSurveyorSectionHtml() {
+  return `
+    <div class="bo-card">
+      <div class="bo-section-title">Surveyor</div>
+      <div class="ci-field" style="max-width:420px;">
+        <select id="bofSurveyor"><option value="">Pilih Client</option>${bofOptionsHtml(BOF_SURVEYORS)}</select>
+      </div>
+    </div>
+  `;
+}
+
+function bofListFor(kind) {
+  return kind === 'f3d' ? BOF_STATE.form3Ds : BOF_STATE.shippingInstructions;
+}
+
+function bofRowHtml(kind, row) {
+  const isF3d = kind === 'f3d';
+  return `
+    <div class="bof-row">
+      <div class="bof-row-fields${isF3d ? ' has-valid' : ''}">
+        <input type="text" value="${pcEscapeHtml(row.value)}" placeholder="${isF3d ? 'DP Number' : 'Shipping Instruction Number'}" oninput="bofUpdateRowValue('${kind}', ${row.id}, this.value)">
+        <div class="bof-file-cell">
+          ${row.fileName ? `
+            <input type="text" value="${pcEscapeHtml(row.fileName)}" readonly>
+            <button type="button" class="doc-btn doc-btn-download" title="Unduh" onclick="bofDownloadFile('${kind}', ${row.id})">&#8681;</button>
+            <button type="button" class="doc-btn doc-btn-delete" title="Hapus File" onclick="bofClearFile('${kind}', ${row.id})">&#128465;</button>
+          ` : `<input type="file" onchange="bofFileChange('${kind}', ${row.id}, this)">`}
+        </div>
+        ${isF3d ? `<div class="bof-valid-cell"><span class="status-pill status-pending">${pcEscapeHtml(row.valid)}</span></div>` : ''}
+      </div>
+      <button type="button" class="bof-row-del-btn" onclick="bofRemoveRow('${kind}', ${row.id})" title="Hapus baris">&times;</button>
+    </div>
+  `;
+}
+
+function bofRowListHtml(kind) {
+  const isF3d = kind === 'f3d';
+  const rows = bofListFor(kind);
+  const title = isF3d ? 'Form 3Ds' : 'Shipping Instructions';
+  const numberLabel = isF3d ? 'DP Number' : 'Shipping Instruction Number';
+  const fileLabel = isF3d ? 'Form 3D File' : 'Shipping Instruction File';
+  return `
+    <div class="bo-card" id="${isF3d ? 'bofForm3dCard' : 'bofSiCard'}">
+      <div class="bo-section-title">${title}</div>
+      <div class="bof-row-list-head">
+        <div class="bof-row-list-head-labels${isF3d ? ' has-valid' : ''}">
+          <span>${numberLabel}</span>
+          <span>${fileLabel}</span>
+          ${isF3d ? `<span style="text-align:center;">Valid <span title="Divalidasi oleh Master User setelah dokumen diperiksa" style="cursor:help;">&#9432;</span></span>` : ''}
+        </div>
+        <button type="button" class="bof-row-add-btn" onclick="bofAddRow('${kind}')" title="Tambah">+</button>
+      </div>
+      ${rows.length ? rows.map(row => bofRowHtml(kind, row)).join('') : `<div class="bof-empty">${title} is empty</div>`}
+    </div>
+  `;
+}
+
+function bofRefreshRowList(kind) {
+  const el = document.getElementById(kind === 'f3d' ? 'bofForm3dCard' : 'bofSiCard');
+  if (el) el.outerHTML = bofRowListHtml(kind);
+}
+
+function bofAddRow(kind) {
+  bofListFor(kind).push({ id: BOF_ID_SEQ++, value: '', file: null, fileName: '', valid: kind === 'f3d' ? 'Pending' : undefined });
+  bofRefreshRowList(kind);
+}
+
+function bofRemoveRow(kind, id) {
+  const list = bofListFor(kind);
+  const idx = list.findIndex(r => r.id === id);
+  if (idx !== -1) list.splice(idx, 1);
+  bofRefreshRowList(kind);
+}
+
+function bofUpdateRowValue(kind, id, value) {
+  const row = bofListFor(kind).find(r => r.id === id);
+  if (row) row.value = value;
+}
+
+function bofFileChange(kind, id, inputEl) {
+  const row = bofListFor(kind).find(r => r.id === id);
+  const file = inputEl.files && inputEl.files[0];
+  if (row && file) {
+    row.file = file;
+    row.fileName = file.name;
+    bofRefreshRowList(kind);
+  }
+}
+
+function bofClearFile(kind, id) {
+  const row = bofListFor(kind).find(r => r.id === id);
+  if (row) { row.file = null; row.fileName = ''; }
+  bofRefreshRowList(kind);
+}
+
+function bofDownloadFile(kind, id) {
+  const row = bofListFor(kind).find(r => r.id === id);
+  if (!row || !row.file) return;
+  const url = URL.createObjectURL(row.file);
+  window.open(url, '_blank');
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+function bofAddVessel() {
+  alert('Tambah Kapal — formulir akan segera hadir.');
+}
+
+function bofAddLoadingPoint() {
+  alert('Tambah Loading Point — formulir akan segera hadir.');
+}
+
+function bofNextStep() {
+  const vessel = document.getElementById('bofVessel').value;
+  const eta = document.getElementById('bofEta').value.trim();
+  const etd = document.getElementById('bofEtd').value.trim();
+  if (!vessel || !eta || !etd) {
+    alert('Lengkapi Vessel, Estimate Arrival, dan Estimate Departure terlebih dahulu.');
+    return;
+  }
+  alert('Booking Order — langkah berikutnya akan segera hadir.');
+}
+
+function renderBookingOrderForm(contentEl) {
+  BOF_STATE.shippingInstructions = [];
+  BOF_STATE.form3Ds = [];
+  BOF_ID_SEQ = 1;
+  contentEl.innerHTML = `
+    <div class="page-head">
+      <h1>Booking Order</h1>
+      <div class="breadcrumb"><a class="bof-link" onclick="renderBookingSingleOrder(document.getElementById('content'))">Shipping Order / Reguler / Order Tunggal</a> <span class="current">/ Tambah</span></div>
+    </div>
+    <div class="bo-section-title" style="font-size:16px;">Booking Order Form</div>
+    ${bofVesselSectionHtml()}
+    ${bofDetailSectionHtml()}
+    ${bofSurveyorSectionHtml()}
+    ${bofRowListHtml('si')}
+    ${bofRowListHtml('f3d')}
+    <div class="ci-actions">
+      <button type="button" class="btn btn-outline" onclick="renderBookingSingleOrder(document.getElementById('content'))">Batal</button>
+      <button type="button" class="btn btn-next" onclick="bofNextStep()">Next Step</button>
+    </div>
+  `;
 }
 
 function boEdit(bookNumber) {
-  alert('Edit Booking Order ' + bookNumber + ' — coming soon.');
+  alert('Edit Shipping Order ' + bookNumber + ' — segera hadir.');
 }
 
 const JC_MOCK_DATA = [
@@ -209,12 +432,12 @@ function jcFilterFormHtml() {
     <div class="bo-card">
       <div class="ci-grid">
         ${boFilterFieldHtml('Kode Join Cargo', `<input type="text" id="jcFilterCode" placeholder="Cari kode join cargo">`)}
-        ${boFilterFieldHtml('Vessel', `<select id="jcFilterVessel"><option value="">Pilih Kapal</option></select>`)}
+        ${boFilterFieldHtml('Kapal', `<select id="jcFilterVessel"><option value="">Pilih Kapal</option></select>`)}
         ${boFilterFieldHtml('Status Order', `
           <select id="jcFilterStatus">
-            <option value="ALL">ALL</option>
-            <option value="OPEN">Open</option>
-            <option value="CLOSED">Closed</option>
+            <option value="ALL">Semua</option>
+            <option value="OPEN">Terbuka</option>
+            <option value="CLOSED">Ditutup</option>
           </select>
         `)}
       </div>
@@ -236,7 +459,7 @@ function jcDetailRowHtml(row) {
       <td colspan="10">
         <strong>Booking order tergabung dalam ${row.code}</strong>
         <table class="doc-table" style="margin-top:10px;">
-          <thead><tr><th>Book Number</th><th>PBM</th><th>Cargo</th></tr></thead>
+          <thead><tr><th>Nomor Booking</th><th>PBM</th><th>Kargo</th></tr></thead>
           <tbody>${memberRows}</tbody>
         </table>
       </td>
@@ -275,11 +498,11 @@ function jcPaginationHtml(total) {
   return `
     <div class="bo-pagination">
       <div class="bo-pagination-left">
-        Show
+        Tampilkan
         <select onchange="jcChangePageSize(this.value)">
           ${[10, 25, 50].map(n => `<option value="${n}" ${n === jcPageSize ? 'selected' : ''}>${n}</option>`).join('')}
         </select>
-        entries (Showing ${start} to ${end} of ${total} entries)
+        entri (Menampilkan ${start} sampai ${end} dari ${total} entri)
       </div>
       <div class="bo-pagination-nav">
         <button ${jcCurrentPage === 1 ? 'disabled' : ''} onclick="jcGoToPage(1)">«</button>
@@ -300,9 +523,9 @@ function jcTableHtml(rows) {
       <table class="doc-table">
         <thead>
           <tr>
-            <th>Kode Join Cargo</th><th>Vessel</th><th>Vessel Type</th><th>Shipping Type</th>
-            <th>PBM</th><th>FC</th><th>Stowage Plan</th><th>Total Joined Cargo</th>
-            <th>Available Cargo</th><th>Status</th><th>Action</th>
+            <th>Kode Join Cargo</th><th>Kapal</th><th>Jenis Kapal</th><th>Jenis Pengiriman</th>
+            <th>PBM</th><th>FC</th><th>Stowage Plan</th><th>Total Kargo Gabungan</th>
+            <th>Kargo Tersedia</th><th>Status</th><th>Aksi</th>
           </tr>
         </thead>
         <tbody>${pageRows.length ? pageRows.map(jcRowHtml).join('') : `<tr><td colspan="11" class="bo-empty-cell" style="text-align:center;padding:24px;">Tidak ada data</td></tr>`}</tbody>
@@ -319,8 +542,8 @@ function renderBookingJoinCargo(contentEl) {
   jcCurrentPage = 1;
   contentEl.innerHTML = `
     <div class="page-head">
-      <h1>Join Cargo List</h1>
-      <div class="breadcrumb">Booking Order / Regular <span class="current">/ Join Cargo</span></div>
+      <h1>Daftar Join Cargo</h1>
+      <div class="breadcrumb">Shipping Order / Reguler <span class="current">/ Join Cargo</span></div>
     </div>
     ${jcFilterFormHtml()}
     ${jcTableHtml(jcFilteredData)}
@@ -365,5 +588,5 @@ function jcToggleDetail(code, btn) {
 }
 
 function jcInitiate() {
-  alert('Inisiasi Join Cargo — form coming soon.');
+  alert('Inisiasi Join Cargo — formulir akan segera hadir.');
 }
