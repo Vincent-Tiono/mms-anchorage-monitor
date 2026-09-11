@@ -1,0 +1,7 @@
+# Discharge Monitoring (CCTV) is a standalone Master-only module, not a drill-down tab
+
+ADR-0002 established that Master's per-customer drill-down works by reusing the existing Customer-facing render function for a section (Informasi Perusahaan, Dokumen, Shipping Order) with all inputs disabled — Master sees the same data shape a Customer sees, only the actor differs.
+
+Discharge Monitoring has no Customer-facing equivalent to reuse. It is a mock CCTV/telemetry dashboard for the anchorage operator's own reporting needs (multi-angle FLF views, live-feeling discharge telemetry, a printable snapshot report for government audiences) — no Customer ever had this view to begin with, so there is nothing to disable-and-reuse. We gave it its own top-level nav entry alongside Pelanggan/Vessels Overview/Kalender Kapal, with an anchorage-wide Vessel/Barge picker (flat "Customer – Vessel – Barge" list) rather than nesting it inside a specific Customer's drill-down, since Master would otherwise need to know which Customer owns a barge before checking on it.
+
+This does not weaken ADR-0002's read-only/no-act-on-behalf rule — the module has no write path and pulls Booking Order data read-only for realism (real Vessel/Barge names) while all telemetry, camera feeds, and reports are client-side mock data with no persistence. If a real CCTV or discharge-tracking integration is ever built, it should get its own decision — this one covers only the mock/reporting module.

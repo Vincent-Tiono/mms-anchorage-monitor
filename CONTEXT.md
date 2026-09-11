@@ -34,3 +34,10 @@ _Avoid_: letting "Valid" mean self-declared/checkbox — it is always Master-Use
 
 **Document**:
 A per-Customer compliance file of a given type (license, permit, etc.). Each Customer holds their own copy per document type.
+
+**FLF (Floating Loading Facility)**:
+The floating/barge-mounted coal transshipment rig at the anchorage that discharges coal from a [[Barge]] into a Mother Vessel's hold (grab-crane, conveyor, weighbridge stages). Introduced for the Discharge Monitoring (CCTV) module — a Master-only mock surveillance dashboard, not a real camera integration.
+
+**Mother Vessel**:
+The receiving [[Vessel]] in a discharge operation, referenced by this name only when describing its cargo-receiving role at the FLF. Same entity as Vessel — not a separate concept.
+_Avoid_: treating "Mother Vessel" as its own entity distinct from Vessel.

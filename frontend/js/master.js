@@ -8,6 +8,9 @@ function masterSidebarNavHtml() {
     <div class="nav-item" data-page="tongkang" onclick="renderTongkangList(document.getElementById('content'))">
       <span class="nav-icon">${MASTER_KPI_ICONS.barge}</span><span class="nav-label"> Tongkang (Barges)</span>
     </div>
+    <div class="nav-item" data-page="discharge-monitoring" onclick="renderDischargeMonitoring(document.getElementById('content'))">
+      <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg></span><span class="nav-label"> Discharge Monitoring</span>
+    </div>
   `;
 }
 
