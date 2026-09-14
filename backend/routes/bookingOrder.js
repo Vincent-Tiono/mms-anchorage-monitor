@@ -124,13 +124,53 @@ router.get('/master-list', requireMaster, async (req, res) => {
   res.json(rows.map(r => ({ ...rowToApi(r), customerId: r.customer_id, customerName: r.customer_name })));
 });
 
+// Mirrors the required-cell checks on the Order Tunggal / Tambah form
+// (frontend/js/bookingOrder.js bofNextStep) so a direct API call can't bypass them.
+function validateBookingOrderPayload(b) {
+  const missing = [];
+  if (!(b.bookNumber || '').trim()) missing.push('bookNumber');
+  if (!(b.vessel || '').trim()) missing.push('vessel');
+  const d = b.detail || {};
+  if (!(b.vesselType || d.vesselCategory || '').trim()) missing.push('vesselType');
+  if (!(d.loadingPoint || '').trim()) missing.push('loadingPoint');
+  if (!(d.destinationNation || '').trim()) missing.push('destinationNation');
+  if (!(d.destinationPort || '').trim()) missing.push('destinationPort');
+  if (!(d.scopeOfWork || '').trim()) missing.push('scopeOfWork');
+  if (!(b.eta || d.eta || '').trim()) missing.push('eta');
+  if (!(d.etd || '').trim()) missing.push('etd');
+  if (!(d.layCanFrom || '').trim()) missing.push('layCanFrom');
+  if (!(d.layCanTo || '').trim()) missing.push('layCanTo');
+  if (!(d.payloadType || '').trim()) missing.push('payloadType');
+  if (!(d.stowagePlan || '').trim()) missing.push('stowagePlan');
+  if (!(d.agent || '').trim()) missing.push('agent');
+  if (!(d.surveyor || '').trim()) missing.push('surveyor');
+
+  const review = b.review || {};
+  const sis = Array.isArray(review.shippingInstructions) ? review.shippingInstructions : [];
+  if (!sis.length) missing.push('shippingInstructions');
+  sis.forEach((r, i) => {
+    if (!(r.value || '').trim()) missing.push(`shippingInstructions[${i}].value`);
+    if (!(r.consignee || '').trim()) missing.push(`shippingInstructions[${i}].consignee`);
+    if (!(r.notifyParty || '').trim()) missing.push(`shippingInstructions[${i}].notifyParty`);
+    if (!r.storedFilename) missing.push(`shippingInstructions[${i}].file`);
+  });
+  const f3ds = Array.isArray(review.form3Ds) ? review.form3Ds : [];
+  if (!f3ds.length) missing.push('form3Ds');
+  f3ds.forEach((r, i) => {
+    if (!(r.value || '').trim()) missing.push(`form3Ds[${i}].value`);
+    if (!r.storedFilename) missing.push(`form3Ds[${i}].file`);
+  });
+  return missing;
+}
+
 router.post('/', requireCustomerWrite, async (req, res) => {
   await ready;
   const b = req.body || {};
   const bookNumber = (b.bookNumber || '').trim();
   const vessel = (b.vessel || '').trim();
-  if (!bookNumber || !vessel) {
-    return res.status(400).json({ error: 'bookNumber dan vessel wajib diisi.' });
+  const missing = validateBookingOrderPayload(b);
+  if (missing.length) {
+    return res.status(400).json({ error: 'Field wajib belum lengkap: ' + missing.join(', ') });
   }
   try {
     await pool.query(
@@ -167,6 +207,10 @@ router.post('/', requireCustomerWrite, async (req, res) => {
 router.put('/:bookNumber', requireCustomerWrite, async (req, res) => {
   await ready;
   const b = req.body || {};
+  const missing = validateBookingOrderPayload({ ...b, bookNumber: req.params.bookNumber });
+  if (missing.length) {
+    return res.status(400).json({ error: 'Field wajib belum lengkap: ' + missing.join(', ') });
+  }
   const [result] = await pool.query(
     `UPDATE booking_orders SET
        status = ?, shipping_type = ?, vessel = ?, vessel_type = ?, pbm = ?, eta = ?,
