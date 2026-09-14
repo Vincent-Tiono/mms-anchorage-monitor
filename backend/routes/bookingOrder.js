@@ -207,10 +207,10 @@ router.post('/', requireCustomerWrite, async (req, res) => {
 router.put('/:bookNumber', requireCustomerWrite, async (req, res) => {
   await ready;
   const b = req.body || {};
-  const missing = validateBookingOrderPayload({ ...b, bookNumber: req.params.bookNumber });
-  if (missing.length) {
-    return res.status(400).json({ error: 'Field wajib belum lengkap: ' + missing.join(', ') });
-  }
+  // Not validated with validateBookingOrderPayload: this route also serves the
+  // Booking Order Review page's partner/surveyor/barge-only saves, which never
+  // carry the Tambah-form fields (layCanFrom, agent, ...) and must stay editable
+  // even for bookings created before that validation existed.
   const [result] = await pool.query(
     `UPDATE booking_orders SET
        status = ?, shipping_type = ?, vessel = ?, vessel_type = ?, pbm = ?, eta = ?,
