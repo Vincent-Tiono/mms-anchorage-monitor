@@ -204,6 +204,11 @@ router.post('/', requireCustomerWrite, async (req, res) => {
   res.status(201).json(rowToApi(rows[0]));
 });
 
+// See docs/adr/0006-form3d-approval-narrow-exception-to-master-read-only.md — the only
+// two statuses a Customer may never set directly; they're reachable only through the
+// Master's dedicated /form3d-decision route below.
+const MASTER_ONLY_STATUSES = new Set(['FORM3D_APPROVED', 'FORM3D_REJECTED']);
+
 router.put('/:bookNumber', requireCustomerWrite, async (req, res) => {
   await ready;
   const b = req.body || {};
@@ -211,6 +216,29 @@ router.put('/:bookNumber', requireCustomerWrite, async (req, res) => {
   // Booking Order Review page's partner/surveyor/barge-only saves, which never
   // carry the Tambah-form fields (layCanFrom, agent, ...) and must stay editable
   // even for bookings created before that validation existed.
+  const [existingRows] = await pool.query(
+    'SELECT status FROM booking_orders WHERE customer_id = ? AND book_number = ?',
+    [req.user.customerId, req.params.bookNumber]
+  );
+  const existing = existingRows[0];
+  if (!existing) return res.status(404).json({ error: 'Booking order tidak ditemukan.' });
+
+  const nextStatus = b.status || existing.status;
+  // Only block an actual transition into a Master-only status — a plain Save that
+  // merely preserves an already-FORM3D_APPROVED/REJECTED status must stay allowed,
+  // otherwise the Customer could never edit/save again after a decision was made.
+  if (nextStatus !== existing.status && MASTER_ONLY_STATUSES.has(nextStatus)) {
+    return res.status(403).json({ error: 'Status ini hanya dapat diubah oleh Master.' });
+  }
+  // Locked while awaiting Master's Form 3D decision (docs/adr/0006...): Customer
+  // can't edit or resubmit until Reject reopens it.
+  if (existing.status === 'FORM3D_REQUESTED') {
+    return res.status(409).json({ error: 'Booking order terkunci, menunggu keputusan Form 3D dari Master.' });
+  }
+  if (nextStatus === 'FORM3D_REQUESTED') {
+    const missing = validateBookingOrderPayload(b);
+    if (missing.length) return res.status(400).json({ error: 'Field wajib belum lengkap: ' + missing.join(', ') });
+  }
   const [result] = await pool.query(
     `UPDATE booking_orders SET
        status = ?, shipping_type = ?, vessel = ?, vessel_type = ?, pbm = ?, eta = ?,
@@ -218,7 +246,7 @@ router.put('/:bookNumber', requireCustomerWrite, async (req, res) => {
        join_cargo_code = ?, detail = ?, review = ?
      WHERE customer_id = ? AND book_number = ?`,
     [
-      b.status || 'REQUESTED',
+      nextStatus,
       b.shippingType || '',
       b.vessel || '',
       b.vesselType || '',
@@ -245,6 +273,71 @@ router.delete('/:bookNumber', requireCustomerWrite, async (req, res) => {
   const [result] = await pool.query('DELETE FROM booking_orders WHERE customer_id = ? AND book_number = ?', [req.user.customerId, req.params.bookNumber]);
   if (!result.affectedRows) return res.status(404).json({ error: 'Booking order tidak ditemukan.' });
   res.json({ ok: true });
+});
+
+// --- Form 3D approval (Master's one write action — docs/adr/0006...) ---
+
+router.post('/:bookNumber/form3d-decision', requireMaster, async (req, res) => {
+  await ready;
+  const customerId = resolveCustomerId(req);
+  if (!customerId) return res.status(400).json({ error: 'customerId required' });
+  const decision = req.body?.decision;
+  const message = (req.body?.message || '').trim();
+  if (decision !== 'APPROVED' && decision !== 'REJECTED') {
+    return res.status(400).json({ error: 'decision must be APPROVED or REJECTED' });
+  }
+  if (decision === 'REJECTED' && !message) {
+    return res.status(400).json({ error: 'Pesan penolakan wajib diisi.' });
+  }
+
+  const [rows] = await pool.query('SELECT * FROM booking_orders WHERE customer_id = ? AND book_number = ?', [customerId, req.params.bookNumber]);
+  const row = rows[0];
+  if (!row) return res.status(404).json({ error: 'Booking order tidak ditemukan.' });
+  if (row.status !== 'FORM3D_REQUESTED') {
+    return res.status(409).json({ error: 'Booking order tidak sedang menunggu keputusan Form 3D.' });
+  }
+
+  const review = asJson(row.review) || {};
+  const now = new Date().toISOString();
+  if (decision === 'APPROVED') {
+    review.form3Ds = (Array.isArray(review.form3Ds) ? review.form3Ds : []).map(f => ({ ...f, valid: 'Valid' }));
+  }
+  review.form3DDecidedBy = { id: req.user.sub, name: req.user.name };
+  review.form3DDecidedAt = now;
+  review.chatMessages = Array.isArray(review.chatMessages) ? review.chatMessages : [];
+  if (message) {
+    review.chatMessages.push({ senderId: req.user.sub, senderName: req.user.name, senderRole: 'master', text: message, at: now });
+  }
+
+  const nextStatus = decision === 'APPROVED' ? 'FORM3D_APPROVED' : 'FORM3D_REJECTED';
+  await pool.query(
+    'UPDATE booking_orders SET status = ?, review = ? WHERE customer_id = ? AND book_number = ?',
+    [nextStatus, JSON.stringify(review), customerId, req.params.bookNumber]
+  );
+  const [updated] = await pool.query('SELECT * FROM booking_orders WHERE customer_id = ? AND book_number = ?', [customerId, req.params.bookNumber]);
+  res.json(rowToApi(updated[0]));
+});
+
+// --- Percakapan (chat thread) — open to Customer and Master alike, see CONTEXT.md ---
+
+router.post('/:bookNumber/chat', async (req, res) => {
+  await ready;
+  const customerId = resolveCustomerId(req);
+  if (!customerId) return res.status(400).json({ error: 'customerId required' });
+  const text = (req.body?.text || '').trim();
+  if (!text) return res.status(400).json({ error: 'Pesan tidak boleh kosong.' });
+
+  const [rows] = await pool.query('SELECT review FROM booking_orders WHERE customer_id = ? AND book_number = ?', [customerId, req.params.bookNumber]);
+  if (!rows[0]) return res.status(404).json({ error: 'Booking order tidak ditemukan.' });
+  const review = asJson(rows[0].review) || {};
+  review.chatMessages = Array.isArray(review.chatMessages) ? review.chatMessages : [];
+  review.chatMessages.push({
+    senderId: req.user.sub, senderName: req.user.name, senderRole: req.user.role,
+    text, at: new Date().toISOString(),
+  });
+
+  await pool.query('UPDATE booking_orders SET review = ? WHERE customer_id = ? AND book_number = ?', [JSON.stringify(review), customerId, req.params.bookNumber]);
+  res.json({ chatMessages: review.chatMessages });
 });
 
 // --- File uploads (Shipping Instruction / Form 3D / Barge LHV & COA) ---

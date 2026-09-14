@@ -1168,7 +1168,7 @@ body {
 .bor-page { font-family: 'Manrope', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; color: #0f172a; }
 .bor-mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
 
-.bor-header { background: #0f172a; border-radius: 11px; padding: 20px 26px; display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; margin-bottom: 18px; flex-wrap: wrap; }
+.bor-header { position: sticky; top: 0; z-index: 5; background: #0f172a; border-radius: 11px; padding: 20px 26px; display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; margin-bottom: 18px; flex-wrap: wrap; }
 .bor-header-left { display: flex; flex-direction: column; gap: 9px; }
 .bor-eyebrow { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 10.5px; font-weight: 700; color: #5eead4; letter-spacing: .14em; }
 .bor-booking-number { font-size: 26px; font-weight: 800; color: #fff; letter-spacing: -.01em; }
@@ -1244,13 +1244,24 @@ body {
 .bor-actions-cell { justify-content: flex-end; gap: 6px; }
 .bor-empty-row { grid-column: 1 / -1; padding: 22px; text-align: center; color: #c3ccd8; font-size: 13px; }
 
-.bor-footer { position: sticky; bottom: 0; border-top: 1px solid #e3e8ee; background: rgba(255,255,255,.95); backdrop-filter: blur(6px); padding: 14px 26px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; border-radius: 0 0 11px 11px; }
+.bor-footer { border-top: 1px solid #e3e8ee; background: rgba(255,255,255,.95); backdrop-filter: blur(6px); padding: 14px 26px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; border-radius: 0 0 11px 11px; }
 .bor-footer-left { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .bor-footer-label { font-size: 12px; font-weight: 600; color: #64748b; }
 .bor-footer-value { font-size: 17px; font-weight: 800; color: #0f766e; font-family: 'JetBrains Mono', ui-monospace, monospace; }
 .bor-footer-note { font-size: 12px; color: #64748b; }
 .bor-footer-note.bor-mismatch { color: #be123c; font-weight: 600; }
 .bor-footer-actions { display: flex; gap: 10px; }
+
+.bor-chat-list { max-height: 260px; overflow-y: auto; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+.bor-chat-empty { color: #94a3b8; font-size: 13px; padding: 4px 0; }
+.bor-chat-msg { max-width: 80%; padding: 8px 12px; border-radius: 10px; background: #f1f5f9; }
+.bor-chat-msg.bor-chat-master { align-self: flex-start; background: #e6edf5; }
+.bor-chat-msg.bor-chat-customer { align-self: flex-end; background: #d4f4e2; }
+.bor-chat-meta { font-size: 11px; color: #64748b; margin-bottom: 3px; }
+.bor-chat-meta strong { color: #334155; }
+.bor-chat-text { font-size: 13px; color: #1f2937; white-space: pre-wrap; }
+.bor-chat-input-row { display: flex; gap: 10px; padding: 14px 18px; border-top: 1px solid #e3e8ee; }
+.bor-chat-input-row input { flex: 1; border: 1px solid #cfd6de; border-radius: 7px; padding: 8px 12px; font-size: 13px; font-family: 'Manrope', sans-serif; }
 
 @media (max-width: 1100px) {
   .bor-detail-grid { grid-template-columns: repeat(2, 1fr); }

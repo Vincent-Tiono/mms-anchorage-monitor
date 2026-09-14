@@ -95,8 +95,8 @@ async function renderTongkangList(contentEl) {
   masterSetActiveNav('tongkang');
   contentEl.innerHTML = `
     <div class="page-head">
-      <h1>Tongkang (Barges)</h1>
-      <div class="breadcrumb">Master <span class="current">/ Tongkang (Barges)</span></div>
+      <h1>Vessels Overview</h1>
+      <div class="breadcrumb">Master <span class="current">/ Vessels Overview</span></div>
     </div>
     <div class="placeholder-box">Memuat…</div>
   `;
@@ -106,15 +106,15 @@ async function renderTongkangList(contentEl) {
     TONGKANG_DATA = await res.json();
     contentEl.innerHTML = `
       <div class="page-head">
-        <h1>Tongkang (Barges)</h1>
-        <div class="breadcrumb">Master <span class="current">/ Tongkang (Barges)</span></div>
+        <h1>Vessels Overview</h1>
+        <div class="breadcrumb">Master <span class="current">/ Vessels Overview</span></div>
       </div>
       ${tongkangFilterFormHtml()}
       ${tongkangTableHtml(TONGKANG_DATA)}
     `;
   } catch (err) {
     if (err.message === 'unauthorized') return;
-    contentEl.innerHTML = `<h1>Tongkang (Barges)</h1><div class="placeholder-box">Gagal memuat: ${err.message}</div>`;
+    contentEl.innerHTML = `<h1>Vessels Overview</h1><div class="placeholder-box">Gagal memuat: ${err.message}</div>`;
   }
 }
 
@@ -134,15 +134,19 @@ function tongkangOpenDetail(bookNumber, customerId) {
   const review = boRowReview(row);
   BOR_STATE.bookNumber = row.bookNumber;
   BOR_STATE.createdAt = d.createdAt;
+  BOR_STATE.status = row.status;
   BOR_STATE.data = { ...d };
   BOR_STATE.partner = { ...review.partner };
   BOR_STATE.surveyorPic = { ...review.surveyorPic };
   BOR_STATE.barges = review.barges.map(b => ({ ...b }));
+  // See boMasterView's matching line — lets borSendForm3DDecision() refresh back into
+  // this entry point instead of always jumping to the Shipping Order tab's view.
+  BOR_STATE.masterRefresh = () => tongkangOpenDetail(bookNumber, customerId);
 
   const contentEl = document.getElementById('content');
   contentEl.innerHTML = `
     <div class="page-head">
-      <div class="breadcrumb"><a href="#" onclick="renderTongkangList(document.getElementById('content')); return false;">Tongkang (Barges)</a> <span class="current">/ ${pcEscapeHtml(row.bookNumber)}</span></div>
+      <div class="breadcrumb"><a href="#" onclick="renderTongkangList(document.getElementById('content')); return false;">Vessels Overview</a> <span class="current">/ ${pcEscapeHtml(row.bookNumber)}</span></div>
     </div>
     <div class="master-readonly-banner">Hanya baca — melihat ${pcEscapeHtml(row.customerName)} sebagai Master</div>
     <div id="tongkangDetailContent"></div>
@@ -151,10 +155,11 @@ function tongkangOpenDetail(bookNumber, customerId) {
   const detailEl = document.getElementById('tongkangDetailContent');
   renderBookingOrderReview(detailEl);
   // Everything locked except the Documents "Download" button (viewing an attachment isn't a
-  // mutation). Scoped to .bor-doc-row rather than matching the onclick text, so it survives a
-  // future change to borDownloadSi()'s signature.
+  // mutation) and .bor-master-action (Approve/Reject + Percakapan — Master's one write
+  // exception, docs/adr/0006...). Scoped to .bor-doc-row rather than matching the onclick
+  // text, so it survives a future change to borDownloadSi()'s signature.
   detailEl.querySelectorAll('button, input, textarea, select').forEach(el => {
-    if (el.closest('.bor-doc-row')) return;
+    if (el.closest('.bor-doc-row') || el.closest('.bor-master-action')) return;
     el.disabled = true;
   });
 }

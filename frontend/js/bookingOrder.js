@@ -7,6 +7,9 @@ let BO_CAL_STATE = { mode: 'month', anchor: new Date() };
 function boStatusClass(status) {
   const map = {
     REQUESTED: 'status-pending',
+    FORM3D_REQUESTED: 'status-submitted',
+    FORM3D_APPROVED: 'status-done',
+    FORM3D_REJECTED: 'status-cancel',
     SUBMITTED: 'status-submitted',
     ONPROGRESS: 'status-onprogress',
     DONE: 'status-done',
@@ -45,6 +48,9 @@ function boFilterFormHtml() {
           ${boFilterFieldHtml('Status Order', `
             <select id="boFilterStatus" class="master-safe">
               <option value="ALL">Semua</option>
+              <option value="FORM3D_REQUESTED">Form 3D Requested</option>
+              <option value="FORM3D_APPROVED">Form 3D Approved</option>
+              <option value="FORM3D_REJECTED">Form 3D Rejected</option>
               <option value="ONPROGRESS">Sedang Berjalan</option>
               <option value="DONE">Selesai</option>
               <option value="CANCEL">Batal</option>
@@ -1079,7 +1085,7 @@ async function bofNextStep() {
   }
 
   const editingRow = BOF_STATE.editingBookNumber ? boFindRow(BOF_STATE.editingBookNumber) : null;
-  const bookNumber = editingRow ? editingRow.bookNumber : bofGenerateBookNumber();
+  const bookNumber = editingRow ? editingRow.bookNumber : bofGenerateBookNumber(vessel);
   const createdAt = editingRow ? boRowDetail(editingRow).createdAt : bofFormatNow();
 
   try {
@@ -1091,6 +1097,7 @@ async function bofNextStep() {
     return;
   }
   const si = BOF_STATE.shippingInstructions[0] || null;
+  const f3d = BOF_STATE.form3Ds[0] || null;
 
   BOR_STATE.bookNumber = bookNumber;
   BOR_STATE.createdAt = createdAt;
@@ -1120,6 +1127,8 @@ async function bofNextStep() {
     loadingDuration: '0',
     siNumber: si ? si.value : '',
     siFileId: si ? si.id : null,
+    f3dNumber: f3d ? f3d.value : '',
+    f3dFileId: f3d ? f3d.id : null,
   };
 
   const payload = {
@@ -1158,6 +1167,7 @@ async function bofNextStep() {
       BO_DATA.unshift(savedRow);
     }
     BOR_STATE.data = savedRow.detail;
+    BOR_STATE.status = savedRow.status;
     BOR_STATE.partner = { ...savedRow.review.partner };
     BOR_STATE.surveyorPic = { ...savedRow.review.surveyorPic };
     BOR_STATE.barges = (savedRow.review.barges || []).map(b => ({ ...b }));
@@ -1183,10 +1193,14 @@ function boMasterView(bookNumber) {
   const review = boRowReview(row);
   BOR_STATE.bookNumber = row.bookNumber;
   BOR_STATE.createdAt = d.createdAt;
+  BOR_STATE.status = row.status;
   BOR_STATE.data = { ...d };
   BOR_STATE.partner = { ...review.partner };
   BOR_STATE.surveyorPic = { ...review.surveyorPic };
   BOR_STATE.barges = review.barges.map(b => ({ ...b }));
+  // Lets borSendForm3DDecision() re-render through whichever Master entry point got here
+  // (this one, or tongkangOpenDetail) instead of hardcoding a single navigation path back.
+  BOR_STATE.masterRefresh = () => boMasterView(bookNumber);
 
   const customer = MASTER_CUSTOMERS_CACHE.find(c => c.id === MASTER_VIEW_CUSTOMER_ID);
   const customerName = customer ? customer.name : '';
@@ -1204,7 +1218,9 @@ function boMasterView(bookNumber) {
   const detailEl = document.getElementById('boMasterViewContent');
   renderBookingOrderReview(detailEl);
   detailEl.querySelectorAll('button, input, textarea, select').forEach(el => {
-    if (el.closest('.bor-doc-row')) return;
+    // .bor-master-action: Approve/Reject + Percakapan input — Master's one write
+    // exception (docs/adr/0006...) stays enabled even though everything else here is read-only.
+    if (el.closest('.bor-doc-row') || el.closest('.bor-master-action')) return;
     el.disabled = true;
   });
 }
@@ -1230,7 +1246,7 @@ function boRowDetail(row) {
       vesselCategory: row.vesselType, surveyor: '', shippingType: row.shippingType, loadingPoint: '',
       destinationPort: '', destinationNation: '', eta: row.eta, etd: '', cargoLoadingPlan: row.cargoLoadingPlan,
       stowagePlan: '', scopeOfWork: '', payloadType: '', commencedLoading: row.completedLoading || '',
-      loadingDuration: '0', siNumber: '', siFileId: null,
+      loadingDuration: '0', siNumber: '', siFileId: null, f3dNumber: '', f3dFileId: null,
     };
   }
   return row.detail;
@@ -1261,11 +1277,22 @@ function borSyncRowSnapshot() {
   };
 }
 
-function bofGenerateBookNumber() {
+function bofGenerateBookNumber(vesselName) {
   const d = new Date();
   const yyyymm = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}`;
-  const seq = String(Math.floor(10000000 + Math.random() * 90000000));
-  return `BK-${yyyymm}-${seq}`;
+  const name = (vesselName || '').replace(/^M\.?\s*V\.?\s*/i, '').trim();
+  const first = name.split(/\s+/)[0] || '';
+  const code = first.replace(/[^A-Za-z0-9]/g, '').toUpperCase() || 'VESSEL';
+  const base = `BK-${yyyymm}-${code}`;
+  const prefix = `${base}-`;
+  let maxSeq = 0;
+  BO_DATA.forEach(row => {
+    if (!row.bookNumber || !row.bookNumber.startsWith(prefix)) return;
+    const n = parseInt(row.bookNumber.slice(prefix.length), 10);
+    if (!isNaN(n) && n > maxSeq) maxSeq = n;
+  });
+  const seq = String(maxSeq + 1).padStart(2, '0');
+  return `${base}-${seq}`;
 }
 
 function bofFormatNow() {
@@ -1279,6 +1306,7 @@ function bofFormatNow() {
 const BOR_STATE = {
   bookNumber: '',
   createdAt: '',
+  status: 'REQUESTED',
   data: null,
   partner: { craneType: '', pbm: '', floatingCrane: '' },
   surveyorPic: { name: '', contact: '' },
@@ -1321,11 +1349,21 @@ function borHeaderHtml(d) {
         <div class="bor-header-divider"></div>
         <div class="bor-header-stat">
           <div class="bor-header-stat-label">STATUS</div>
-          <span class="bor-status-pill"><span class="bor-status-dot"></span>REQUESTED</span>
+          <span class="bor-status-pill"><span class="bor-status-dot"></span>${pcEscapeHtml(BOR_STATE.status)}</span>
         </div>
       </div>
     </div>
   `;
+}
+
+// CONTEXT.md "Form 3D": Valid defaults Pending, flips to Valid only via Master's
+// order-level approve action (docs/adr/0006...) — shown here for the first Form3D row,
+// same single-row-display convention as siNumber/f3dNumber above.
+function borValidPill() {
+  const row = boFindRow(BOR_STATE.bookNumber);
+  const f3d = row ? (boRowReview(row).form3Ds || [])[0] : null;
+  const v = (f3d && f3d.valid) || 'Pending';
+  return `<span class="status-pill ${v === 'Valid' ? 'status-done' : 'status-pending'}">${pcEscapeHtml(v)}</span>`;
 }
 
 function borDetailGridHtml(d) {
@@ -1362,6 +1400,13 @@ function borDetailGridHtml(d) {
           </div>
           <button type="button" class="bor-btn bor-btn-outline" onclick="borDownloadSi()">&darr; Download</button>
         </div>
+        <div class="bor-doc-row">
+          <div>
+            <div class="bor-label">Form 3D Number</div>
+            <div class="bor-value bor-mono" style="margin-top:7px;">${pcEscapeHtml(d.f3dNumber || '')} ${borValidPill()}</div>
+          </div>
+          <button type="button" class="bor-btn bor-btn-outline" onclick="borDownloadF3d()">&darr; Download</button>
+        </div>
       </div>
     </div>
   `;
@@ -1377,6 +1422,19 @@ function borDownloadSi() {
     window.open(boFileUrl(si.storedFilename, si.fileName), '_blank');
   } else {
     alert('Belum ada file Shipping Instruction yang diunggah.');
+  }
+}
+
+function borDownloadF3d() {
+  const row = boFindRow(BOR_STATE.bookNumber);
+  const review = row ? boRowReview(row) : null;
+  const f3d = review && BOR_STATE.data.f3dFileId != null
+    ? review.form3Ds.find(r => r.id === BOR_STATE.data.f3dFileId)
+    : null;
+  if (f3d && f3d.storedFilename) {
+    window.open(boFileUrl(f3d.storedFilename, f3d.fileName), '_blank');
+  } else {
+    alert('Belum ada file Form 3D yang diunggah.');
   }
 }
 
@@ -1719,11 +1777,12 @@ function borRemoveBarge(i) {
 
 function borFooterHtml(d) {
   const planSum = BOR_STATE.barges.reduce((s, b) => s + (Number(b.plan) || 0), 0);
-  const target = Number(d.cargoLoadingPlan) || 0;
-  const diff = planSum - target;
+  const cargoTarget = Number(d.cargoLoadingPlan) || 0;
+  const diff = planSum - cargoTarget;
   const noteHtml = diff === 0
     ? `<span class="bor-footer-note">&middot; matches Cargo Loading Plan</span>`
     : `<span class="bor-footer-note bor-mismatch">&middot; ${diff > 0 ? 'exceeds' : 'short of'} Cargo Loading Plan by ${borThousands(Math.abs(diff))} MT</span>`;
+  const primary = borPrimaryAction(BOR_STATE.status);
   return `
     <div class="bor-footer" id="borFooter">
       <div class="bor-footer-left">
@@ -1733,7 +1792,7 @@ function borFooterHtml(d) {
       </div>
       <div class="bor-footer-actions">
         <button type="button" class="btn btn-outline" onclick="borSaveOrder()">Save</button>
-        <button type="button" class="bor-btn bor-btn-solid" onclick="borSubmitOrder()">Submit Order</button>
+        <button type="button" class="bor-btn bor-btn-solid" onclick="borSubmitOrder('${primary.target}')">${primary.label}</button>
       </div>
     </div>
   `;
@@ -1791,6 +1850,10 @@ async function borPersistOrder(statusOverride) {
     joinCargoCode: row ? row.joinCargoCode : '',
     detail: BOR_STATE.data,
     review: {
+      // Spread first: preserves chatMessages/form3DDecidedBy/form3DDecidedAt already
+      // on the row (docs/adr/0006...) — this payload only means to touch the fields
+      // named explicitly below.
+      ...review,
       partner: { ...BOR_STATE.partner },
       surveyorPic: { ...BOR_STATE.surveyorPic },
       barges: borSerializeBarges(BOR_STATE.barges),
@@ -1809,6 +1872,7 @@ async function borPersistOrder(statusOverride) {
   if (row) Object.assign(row, savedRow);
   else BO_DATA.unshift(savedRow);
   BOR_STATE.data = savedRow.detail;
+  BOR_STATE.status = savedRow.status;
   BOR_STATE.partner = { ...savedRow.review.partner };
   BOR_STATE.surveyorPic = { ...savedRow.review.surveyorPic };
   BOR_STATE.barges = (savedRow.review.barges || []).map(b => ({ ...b }));
@@ -1825,16 +1889,131 @@ async function borSaveOrder() {
   }
 }
 
-async function borSubmitOrder() {
+// targetStatus: 'FORM3D_REQUESTED' (Request Form 3D Approval) or 'SUBMITTED' (Submit Order,
+// only reachable once Master has set FORM3D_APPROVED — see docs/adr/0006...)
+async function borSubmitOrder(targetStatus) {
   const bookNumber = BOR_STATE.data.bookNumber;
   try {
-    await borPersistOrder('SUBMITTED');
+    await borPersistOrder(targetStatus);
     alert(`Booking Order ${bookNumber} berhasil diajukan.`);
     renderBookingSingleOrder(document.getElementById('content'));
   } catch (err) {
     if (err.message === 'unauthorized') return;
     alert('Gagal mengajukan: ' + err.message);
   }
+}
+
+// Booking Order status lifecycle (docs/adr/0006-form3d-approval-narrow-exception-to-master-read-only.md):
+// REQUESTED -> FORM3D_REQUESTED -> FORM3D_APPROVED|FORM3D_REJECTED -> SUBMITTED -> ONPROGRESS -> DONE|CANCEL
+function borPrimaryAction(status) {
+  if (status === 'FORM3D_APPROVED') return { label: 'Submit Order', target: 'SUBMITTED' };
+  if (status === 'REQUESTED' || status === 'FORM3D_REJECTED') return { label: 'Request Form 3D Approval', target: 'FORM3D_REQUESTED' };
+  return { label: 'Submit Order', target: 'SUBMITTED' };
+}
+
+// Master's one write action (docs/adr/0006...) — only rendered for Master, only while
+// a decision is actually pending. `.bor-master-action` is the escape hatch boMasterView's
+// disable-everything pass (below) leaves alone.
+function borMasterDecisionHtml() {
+  if (!MASTER_VIEW_CUSTOMER_ID || BOR_STATE.status !== 'FORM3D_REQUESTED') return '';
+  return `
+    <div class="bor-card bor-master-action">
+      <div class="bor-group-header">FORM 3D DECISION</div>
+      <div class="bor-footer-actions" style="padding:16px;">
+        <button type="button" class="bor-btn bor-btn-danger-outline" onclick="borReject()">Reject</button>
+        <button type="button" class="bor-btn bor-btn-solid" onclick="borApprove()">Approve</button>
+      </div>
+    </div>
+  `;
+}
+
+function borFormatChatTime(iso) {
+  const d = new Date(iso);
+  return isNaN(d.getTime()) ? '' : d.toLocaleString();
+}
+
+function borChatMessagesHtml(messages) {
+  if (!messages.length) return `<div class="bor-chat-empty">Belum ada percakapan.</div>`;
+  return messages.map(m => `
+    <div class="bor-chat-msg bor-chat-${m.senderRole === 'master' ? 'master' : 'customer'}">
+      <div class="bor-chat-meta"><strong>${pcEscapeHtml(m.senderName)}</strong> <span class="bor-chat-time">${pcEscapeHtml(borFormatChatTime(m.at))}</span></div>
+      <div class="bor-chat-text">${pcEscapeHtml(m.text)}</div>
+    </div>
+  `).join('');
+}
+
+// Percakapan (docs/adr/0006... + CONTEXT.md) — one thread per Booking Order, visible
+// from first FORM3D_REQUESTED onward, open to Customer and Master alike, never
+// itself a status-changing action.
+function borChatHtml() {
+  if (BOR_STATE.status === 'REQUESTED') return '';
+  const row = boFindRow(BOR_STATE.bookNumber);
+  const messages = row ? (boRowReview(row).chatMessages || []) : [];
+  return `
+    <div class="bor-card bor-master-action">
+      <div class="bor-group-header">PERCAKAPAN</div>
+      <div class="bor-chat-list" id="borChatList">${borChatMessagesHtml(messages)}</div>
+      <div class="bor-chat-input-row">
+        <input type="text" id="borChatInput" placeholder="Tulis pesan...">
+        <button type="button" class="bor-btn bor-btn-solid" onclick="borSendChat()">Kirim</button>
+      </div>
+    </div>
+  `;
+}
+
+async function borSendChat() {
+  const input = document.getElementById('borChatInput');
+  const text = (input ? input.value : '').trim();
+  if (!text) return;
+  const bookNumber = BOR_STATE.bookNumber;
+  try {
+    const res = await apiFetch(scopedUrl(`${BO_API_BASE}/${encodeURIComponent(bookNumber)}/chat`), {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }),
+    });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `API ${res.status}`);
+    const { chatMessages } = await res.json();
+    const row = boFindRow(bookNumber);
+    if (row) boRowReview(row).chatMessages = chatMessages;
+    const listEl = document.getElementById('borChatList');
+    if (listEl) listEl.innerHTML = borChatMessagesHtml(chatMessages);
+    if (input) input.value = '';
+  } catch (err) {
+    if (err.message === 'unauthorized') return;
+    alert('Gagal mengirim pesan: ' + err.message);
+  }
+}
+
+async function borSendForm3DDecision(decision, message) {
+  const bookNumber = BOR_STATE.bookNumber;
+  try {
+    const res = await apiFetch(scopedUrl(`${BO_API_BASE}/${encodeURIComponent(bookNumber)}/form3d-decision`), {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ decision, message }),
+    });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `API ${res.status}`);
+    const updated = await res.json();
+    const row = boFindRow(bookNumber);
+    if (row) Object.assign(row, updated);
+    if (typeof BOR_STATE.masterRefresh === 'function') BOR_STATE.masterRefresh();
+    else boMasterView(bookNumber);
+  } catch (err) {
+    if (err.message === 'unauthorized') return;
+    alert('Gagal memproses keputusan: ' + err.message);
+  }
+}
+
+function borApprove() {
+  if (!confirm('Setujui Form 3D untuk booking order ini? Semua dokumen Form 3D akan ditandai Valid.')) return;
+  borSendForm3DDecision('APPROVED');
+}
+
+function borReject() {
+  const input = document.getElementById('borChatInput');
+  const message = (input ? input.value : '').trim();
+  if (!message) {
+    alert('Tulis pesan penjelasan di Percakapan sebelum menolak.');
+    return;
+  }
+  borSendForm3DDecision('REJECTED', message);
 }
 
 function renderBookingOrderReview(contentEl) {
@@ -1848,9 +2027,19 @@ function renderBookingOrderReview(contentEl) {
         ${borPartnerCardHtml()}
       </div>
       ${borBargeCardHtml()}
+      ${borMasterDecisionHtml()}
+      ${borChatHtml()}
       ${borFooterHtml(d)}
     </div>
   `;
+  // Locked while awaiting Master's Form 3D decision (docs/adr/0006...) — Customer
+  // can read/download and still use Percakapan, but can't edit or resubmit.
+  if (!MASTER_VIEW_CUSTOMER_ID && BOR_STATE.status === 'FORM3D_REQUESTED') {
+    contentEl.querySelectorAll('button, input, textarea, select').forEach(el => {
+      if (el.closest('.bor-doc-row') || el.closest('.bor-master-action')) return;
+      el.disabled = true;
+    });
+  }
 }
 
 async function bofLoadMasters() {
@@ -1937,6 +2126,7 @@ function boEditReview(bookNumber) {
   const review = boRowReview(row);
   BOR_STATE.bookNumber = row.bookNumber;
   BOR_STATE.createdAt = d.createdAt;
+  BOR_STATE.status = row.status;
   BOR_STATE.data = { ...d };
   BOR_STATE.partner = { ...review.partner };
   BOR_STATE.surveyorPic = { ...review.surveyorPic };
