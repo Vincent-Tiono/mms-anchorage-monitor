@@ -60,6 +60,11 @@ function toggleWeather() {
   document.getElementById('weatherChevron').classList.toggle('open');
 }
 
+function toggleUtilitas() {
+  document.getElementById('utilitasSubmenu').classList.toggle('open');
+  document.getElementById('utilitasChevron').classList.toggle('open');
+}
+
 function toggleBookingOrder() {
   document.getElementById('bookingOrderSubmenu').classList.toggle('open');
   document.getElementById('bookingOrderChevron').classList.toggle('open');
