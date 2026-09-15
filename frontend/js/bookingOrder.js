@@ -1226,7 +1226,7 @@ function boMasterView(bookNumber) {
 }
 
 async function boDeleteRow(bookNumber) {
-  if (!confirm(`Hapus Booking Order ${bookNumber}?`)) return;
+  if (!(await confirm(`Hapus Booking Order ${bookNumber}?`))) return;
   try {
     const res = await apiFetch(`${BO_API_BASE}/${encodeURIComponent(bookNumber)}`, { method: 'DELETE' });
     if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `API ${res.status}`);
@@ -1769,8 +1769,8 @@ function borEditBarge(i) {
   borOpenBargeModal(i);
 }
 
-function borRemoveBarge(i) {
-  if (!confirm('Hapus jadwal barge ini?')) return;
+async function borRemoveBarge(i) {
+  if (!(await confirm('Hapus jadwal barge ini?'))) return;
   BOR_STATE.barges.splice(i, 1);
   borRefreshBargeTable();
 }
@@ -1895,7 +1895,7 @@ async function borSubmitOrder(targetStatus) {
   const bookNumber = BOR_STATE.data.bookNumber;
   try {
     await borPersistOrder(targetStatus);
-    alert(`Booking Order ${bookNumber} berhasil diajukan.`);
+    alertDismissible(`Booking Order ${bookNumber} berhasil diajukan.`, 'booking-order-submit');
     renderBookingSingleOrder(document.getElementById('content'));
   } catch (err) {
     if (err.message === 'unauthorized') return;
@@ -2001,8 +2001,8 @@ async function borSendForm3DDecision(decision, message) {
   }
 }
 
-function borApprove() {
-  if (!confirm('Setujui Form 3D untuk booking order ini? Semua dokumen Form 3D akan ditandai Valid.')) return;
+async function borApprove() {
+  if (!(await confirm('Setujui Form 3D untuk booking order ini? Semua dokumen Form 3D akan ditandai Valid.'))) return;
   borSendForm3DDecision('APPROVED');
 }
 

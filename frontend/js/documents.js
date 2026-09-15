@@ -76,7 +76,7 @@ function docDownload(key) {
 }
 
 async function docDelete(key) {
-  if (!confirm('Hapus dokumen ini?')) return;
+  if (!(await confirm('Hapus dokumen ini?'))) return;
   try {
     const res = await apiFetch(`${DOC_API_BASE}/${key}`, { method: 'DELETE' });
     if (!res.ok) throw new Error(`API ${res.status}`);

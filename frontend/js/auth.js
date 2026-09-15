@@ -259,7 +259,7 @@ async function handleChangePassword(evt) {
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Gagal mengubah password');
     closeChangePassword();
-    alert('Password berhasil diubah.');
+    alertDismissible('Password berhasil diubah.', 'password-changed');
   } catch (err) {
     if (err.message !== 'unauthorized') {
       errEl.textContent = err.message;

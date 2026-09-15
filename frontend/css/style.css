@@ -299,6 +299,29 @@ body {
 .btn-next:hover { background: #128f7b; }
 .btn[disabled] { opacity: 0.6; cursor: wait; }
 
+/* PDP modal (alert/confirm replacement) */
+.pdp-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(20,30,40,0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+}
+.pdp-modal-card {
+  background: #fff;
+  border-radius: 10px;
+  padding: 26px 28px;
+  width: 100%;
+  max-width: 380px;
+  box-shadow: 0 20px 50px rgba(20,40,70,0.25);
+}
+.pdp-modal-message { margin: 0 0 20px; font-size: 14px; color: #222; line-height: 1.5; white-space: pre-line; }
+.pdp-modal-check { display: flex; align-items: center; gap: 8px; margin: 0 0 20px; font-size: 13px; color: #444; cursor: pointer; }
+.pdp-modal-check input { margin: 0; }
+.pdp-modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
+
 /* Booking Order */
 .bo-section-title { font-size: 15px; font-weight: 700; color: #222; margin: 0 0 16px; }
 .bo-card { background: #fff; border: 1px solid #e2e5e9; border-radius: var(--card-radius); box-shadow: var(--card-shadow); padding: 24px 28px; margin-bottom: 20px; }

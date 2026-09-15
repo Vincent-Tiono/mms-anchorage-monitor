@@ -131,7 +131,7 @@ async function ciSave(sectionIndex) {
       body: JSON.stringify(body),
     });
     if (!res.ok) throw new Error(`API ${res.status}`);
-    alert(CI_TAB_NAMES[sectionIndex] + ' data tersimpan.');
+    alertDismissible(CI_TAB_NAMES[sectionIndex] + ' data tersimpan.', 'company-info-section-save');
   } catch (err) {
     if (err.message === 'unauthorized') return;
     alert('Gagal menyimpan: ' + err.message);
