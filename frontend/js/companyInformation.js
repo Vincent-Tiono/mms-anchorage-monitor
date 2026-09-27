@@ -1,12 +1,14 @@
-const API_BASE = '/api/company';
+const API_BASE = window.API_ORIGIN + '/api/company';
 
-const CI_SECTIONS = ['general', 'penanggung-jawab', 'operator-pelaksana', 'kontak-keuangan'];
-const CI_TAB_NAMES = ['General Info', 'Penanggung Jawab', 'Operator Pelaksana', 'Kontak Keuangan'];
+// The former "Informasi Lainnya" tab (kontak-keuangan) was removed from the UI.
+// Its backend route and company_kontak_keuangan table are left in place so existing data survives.
+const CI_SECTIONS = ['general', 'penanggung-jawab', 'operator-pelaksana'];
+const CI_TAB_NAMES = ['Informasi Umum', 'Penanggung Jawab', 'Operator Pelaksana'];
 
 const CI_FIELD_DEFS = {
   general: [
     { col: 'nama_pt', label: 'Nama PT', req: true, hint: 'Sesuai Akta' },
-    { col: 'payment_currency', label: 'Payment Currency' },
+    { col: 'payment_currency', label: 'Mata Uang Pembayaran' },
     { col: 'email_pt', label: 'Email PT', req: true },
     { col: 'bank', label: 'Bank' },
     { col: 'nib', label: 'NIB' },
@@ -19,6 +21,11 @@ const CI_FIELD_DEFS = {
     { col: 'masa_berlaku_pkp2b_iup', label: 'Masa Berlaku PKP2B/IUP' },
     { col: 'tanda_registrasi_perusahaan', label: 'Tanda Registrasi Perusahaan' },
     { col: 'tanggal_diterbitkan', label: 'Tanggal Diterbitkan' },
+    // The Shipper is the exporter of record in this business — these are the
+    // exporter fields the customer's meeting notes asked to add.
+    { col: 'id_eksportir', label: 'ID Eksportir' },
+    { col: 'nomor_eksportir_terdaftar', label: 'Nomor Eksportir Terdaftar' },
+    { col: 'tanggal_berlaku_eksportir_terdaftar', label: 'Tanggal Berlaku Eksportir Terdaftar' },
   ],
   'penanggung-jawab': [
     { col: 'nama', label: 'Nama' },
@@ -32,12 +39,10 @@ const CI_FIELD_DEFS = {
     { col: 'email', label: 'Email' },
     { col: 'nomor_telepon', label: 'Nomor Telepon' },
   ],
-  'kontak-keuangan': [
-    { col: 'nama', label: 'Nama' },
-    { col: 'email', label: 'Email' },
-    { col: 'nomor_telepon', label: 'Nomor Telepon' },
-  ],
 };
+
+// Master user doesn't see bank details on the company Informasi page.
+const CI_MASTER_HIDDEN_COLS = ['bank', 'no_rekening', 'nama_pemilik_rekening'];
 
 function ciFieldHtml(section, def, value) {
   const id = `ci-${section}-${def.col}`;
@@ -57,13 +62,16 @@ function ciFieldHtml(section, def, value) {
 }
 
 function ciActionsHtml(sectionIndex) {
+  if (currentUser?.role === 'master') return '';
   const next = sectionIndex < CI_SECTIONS.length - 1
-    ? `<button class="btn btn-next" onclick="ciNext(${sectionIndex})">Next</button>` : '';
+    ? `<button class="btn btn-next" onclick="ciNext(${sectionIndex})">Berikutnya</button>` : '';
   return `<div class="ci-actions"><button class="btn btn-simpan" onclick="ciSave(${sectionIndex})">Simpan</button>${next}</div>`;
 }
 
 function ciPanelHtml(section, sectionIndex, data) {
-  const fields = CI_FIELD_DEFS[section].map(def => ciFieldHtml(section, def, data[def.col])).join('');
+  const isMaster = currentUser?.role === 'master';
+  const defs = CI_FIELD_DEFS[section].filter(def => !(isMaster && section === 'general' && CI_MASTER_HIDDEN_COLS.includes(def.col)));
+  const fields = defs.map(def => ciFieldHtml(section, def, data[def.col])).join('');
   return `
     <div class="ci-panel${sectionIndex === 0 ? ' active' : ''}" data-ci-panel="${sectionIndex}">
       <h2 class="ci-panel-title">${CI_TAB_NAMES[sectionIndex]}</h2>
@@ -84,8 +92,8 @@ function ciPageHtml(apiData) {
 
   return `
     <div class="page-head">
-      <h1>Company Information</h1>
-      <div class="breadcrumb">Company <span class="current">/ Information</span></div>
+      <h1>Informasi Perusahaan</h1>
+      <div class="breadcrumb">Perusahaan <span class="current">/ Informasi</span></div>
     </div>
     <div class="ci-card ci-layout">
       <div class="ci-steps">${steps}</div>
@@ -95,15 +103,15 @@ function ciPageHtml(apiData) {
 }
 
 async function renderCompanyInformation(contentEl) {
-  contentEl.innerHTML = `<h1>Company Information</h1><div class="placeholder-box">Loading…</div>`;
+  contentEl.innerHTML = `<h1>Informasi Perusahaan</h1><div class="placeholder-box">Memuat…</div>`;
   try {
-    const res = await apiFetch(API_BASE);
+    const res = await apiFetch(scopedUrl(API_BASE));
     if (!res.ok) throw new Error(`API ${res.status}`);
     const data = await res.json();
     contentEl.innerHTML = ciPageHtml(data);
   } catch (err) {
     if (err.message === 'unauthorized') return;
-    contentEl.innerHTML = `<h1>Company Information</h1><div class="placeholder-box">Failed to load: ${err.message}</div>`;
+    contentEl.innerHTML = `<h1>Informasi Perusahaan</h1><div class="placeholder-box">Gagal memuat: ${err.message}</div>`;
   }
 }
 

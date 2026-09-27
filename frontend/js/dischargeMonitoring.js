@@ -1,4 +1,4 @@
-const DM_API = '/api/booking-order/master-list';
+const DM_API = window.API_ORIGIN + '/api/booking-order/master-list';
 const DM_CANVAS_W = 640;
 const DM_CANVAS_H = 360;
 
@@ -42,24 +42,65 @@ function dmFormatDuration(totalSeconds) {
   return `${hh}:${mm}:${ss}`;
 }
 
+// Mode Pemantauan (CONTEXT.md) is derived from the order's Crane Type, never stored:
+// FLF/FC assigned -> CCTV (cameras live on the rig), per barge trip. No Crane Type on a
+// Gear vessel -> Foto Surveyor, per Booking Order. Gearless with no Crane Type can't load
+// yet -> 'pending' (awaiting partner assignment).
+function dmMonitoringMode(row) {
+  const craneType = (row.review && row.review.partner && row.review.partner.craneType) || '';
+  if (craneType) return 'cctv';
+  return String(row.vesselType || '').toUpperCase() === 'GEARLESS' ? 'pending' : 'foto';
+}
+
 function dmBuildTargets(rows) {
   const targets = [];
   rows.forEach(row => {
+    const mode = dmMonitoringMode(row);
     const barges = (row.review && Array.isArray(row.review.barges)) ? row.review.barges : [];
-    barges.forEach((b, i) => {
-      targets.push({
-        id: `${row.customerId}-${row.bookNumber}-${i}`,
-        customerName: row.customerName,
-        bookNumber: row.bookNumber,
-        vessel: row.vessel,
-        tug: b.tug,
-        barge: b.barge,
-        dep: b.dep,
-        plan: Number(b.plan) || 0,
+    if (mode === 'cctv') {
+      const craneType = row.review.partner.craneType;
+      barges.forEach((b, i) => {
+        targets.push({
+          mode,
+          id: `${row.customerId}-${row.bookNumber}-${i}`,
+          customerName: row.customerName,
+          bookNumber: row.bookNumber,
+          vessel: row.vessel,
+          craneType,
+          tug: b.tug,
+          barge: b.barge,
+          dep: b.dep,
+        });
       });
+      return;
+    }
+    // Loading only happens after approval, so the non-CCTV modes list APPROVED orders only.
+    if (row.status !== 'APPROVED') return;
+    targets.push({
+      mode,
+      id: `${row.customerId}-${row.bookNumber}-${mode}`,
+      customerName: row.customerName,
+      bookNumber: row.bookNumber,
+      vessel: row.vessel,
+      vesselType: row.vesselType,
+      eta: row.eta,
+      mulaiMuatAt: row.mulaiMuatAt,
+      selesaiMuatAt: row.selesaiMuatAt,
+      surveyor: row.surveyor,
+      surveyorPic: (row.review && row.review.surveyorPic && row.review.surveyorPic.name) || '',
+      loadingPoint: (row.detail && row.detail.loadingPoint) || '',
+      aktual: barges.reduce((s, b) => s + (Number(b.aktual) || 0), 0),
+      loadedTrips: barges.filter(b => Number(b.aktual) > 0).length,
+      bargeCount: barges.length,
     });
   });
   return targets;
+}
+
+function dmTargetOptionLabel(t) {
+  if (t.mode === 'cctv') return `CCTV · ${t.vessel} ← ${t.barge} (${t.bookNumber})`;
+  if (t.mode === 'foto') return `FOTO SURVEYOR · ${t.vessel} (${t.bookNumber})`;
+  return `MENUNGGU PARTNER · ${t.vessel} (${t.bookNumber})`;
 }
 
 function dmTeardown() {
@@ -73,7 +114,7 @@ async function renderDischargeMonitoring(contentEl) {
   DM_STATE = null;
   contentEl.innerHTML = `
     <div class="page-head">
-      <h1>Discharge Monitoring (CCTV)</h1>
+      <h1>Discharge Monitoring</h1>
       <div class="breadcrumb">Master <span class="current">/ Discharge Monitoring</span></div>
     </div>
     <div class="placeholder-box">Memuat…</div>
@@ -89,18 +130,18 @@ async function renderDischargeMonitoring(contentEl) {
       dmSelectTarget(DM_TARGETS[0].id);
     } else {
       document.getElementById('dmDashboard').innerHTML =
-        '<div class="placeholder-box">Tidak ada trip barge yang tersedia untuk dipantau saat ini.</div>';
+        '<div class="placeholder-box">Tidak ada operasi muat yang tersedia untuk dipantau saat ini.</div>';
     }
   } catch (err) {
     if (err.message === 'unauthorized') return;
-    contentEl.innerHTML = `<h1>Discharge Monitoring (CCTV)</h1><div class="placeholder-box">Gagal memuat: ${err.message}</div>`;
+    contentEl.innerHTML = `<h1>Discharge Monitoring</h1><div class="placeholder-box">Gagal memuat: ${err.message}</div>`;
   }
 }
 
 function dmPageShellHtml() {
   return `
     <div class="page-head">
-      <h1>Discharge Monitoring (CCTV)</h1>
+      <h1>Discharge Monitoring</h1>
       <div class="breadcrumb">Master <span class="current">/ Discharge Monitoring</span></div>
     </div>
     <div class="dm-picker-bar">
@@ -116,14 +157,14 @@ function dmPopulatePicker() {
   const sel = document.getElementById('dmTargetSelect');
   if (!sel) return;
   if (!DM_TARGETS.length) {
-    sel.innerHTML = '<option value="">Tidak ada trip barge</option>';
+    sel.innerHTML = '<option value="">Tidak ada operasi muat</option>';
     return;
   }
   const byCustomer = {};
   DM_TARGETS.forEach(t => { (byCustomer[t.customerName] = byCustomer[t.customerName] || []).push(t); });
   sel.innerHTML = Object.keys(byCustomer).sort().map(name => `
     <optgroup label="${pcEscapeHtml(name)}">
-      ${byCustomer[name].map(t => `<option value="${t.id}">${pcEscapeHtml(t.vessel)} ← ${pcEscapeHtml(t.barge)} (${pcEscapeHtml(t.bookNumber)})</option>`).join('')}
+      ${byCustomer[name].map(t => `<option value="${t.id}">${pcEscapeHtml(dmTargetOptionLabel(t))}</option>`).join('')}
     </optgroup>
   `).join('');
 }
@@ -132,7 +173,10 @@ function dmSelectTarget(id) {
   const target = DM_TARGETS.find(t => t.id === id);
   if (!target) return;
   dmTeardown();
-  dmRenderDashboard(target);
+  DM_STATE = null;
+  if (target.mode === 'foto') dmfRenderDashboard(target);
+  else if (target.mode === 'pending') dmfRenderPending(target);
+  else dmRenderDashboard(target);
   const sel = document.getElementById('dmTargetSelect');
   if (sel) sel.value = id;
 }
@@ -140,18 +184,20 @@ function dmSelectTarget(id) {
 function dmBuildState(target) {
   const hash = dmHash(target.id);
   const hours = 5 + (hash % 6);
-  const plan = target.plan > 0 ? target.plan : 3000 + (hash % 4000);
-  const hourlyRate = plan / hours;
+  // The CCTV feed is simulated: `capacity` only scales the simulated discharge (rate and the
+  // hopper fill) and is never shown as a target — there is no Cargo Plan to measure against.
+  const capacity = 3000 + (hash % 4000);
+  const hourlyRate = capacity / hours;
   const seedElapsedSec = 600 + (hash % 5400);
-  const cumulative = Math.min(plan, hourlyRate * (seedElapsedSec / 3600));
+  const cumulative = Math.min(capacity, hourlyRate * (seedElapsedSec / 3600));
   return {
     target,
-    plan,
+    capacity,
     hourlyRate,
     seedElapsedSec,
     cumulative,
     startedAt: Date.now(),
-    flfUnit: `FLF Anchorage Unit-${1 + (hash % 3)}`,
+    flfUnit: `${target.craneType === 'Floating Crane' ? 'FC' : 'FLF'} Anchorage Unit-${1 + (hash % 3)}`,
     windBase: 6 + (hash % 8),
     log: [],
   };
@@ -195,7 +241,7 @@ function dmRenderDashboard(target) {
         </div>
       </div>
       <div class="dm-meta-row">
-        ${dmMetaChip('Customer', target.customerName)}
+        ${dmMetaChip('Shipper', target.customerName)}
         ${dmMetaChip('Mother Vessel', target.vessel)}
         ${dmMetaChip('Barge', target.barge)}
         ${dmMetaChip('Tugboat', target.tug)}
@@ -211,13 +257,8 @@ function dmRenderDashboard(target) {
           <div class="dm-tele-value"><span id="dmRate">0</span> <small>t/h</small></div>
         </div>
         <div class="dm-tele-card dm-tele-wide">
-          <div class="dm-tele-label">Cumulative Tonnage <span id="dmCumulativePct"></span></div>
-          <div class="dm-progress"><div class="dm-progress-bar" id="dmProgressBar"></div></div>
-          <div class="dm-tele-sub"><span id="dmCumulative">0</span> / ${dmFormatTons(DM_STATE.plan)} MT</div>
-        </div>
-        <div class="dm-tele-card">
-          <div class="dm-tele-label">Est. Remaining</div>
-          <div class="dm-tele-value" id="dmRemaining">-</div>
+          <div class="dm-tele-label">Cumulative Tonnage</div>
+          <div class="dm-tele-value"><span id="dmCumulative">0</span> <small>MT</small></div>
         </div>
         <div class="dm-tele-card">
           <div class="dm-tele-label">Sea / Weather</div>
@@ -264,7 +305,7 @@ function dmTickTelemetry() {
   const st = DM_STATE;
   if (!st) return;
   const inc = (st.hourlyRate / 3600) * 2 * (0.8 + Math.random() * 0.4);
-  st.cumulative = Math.min(st.plan * 1.02, st.cumulative + inc);
+  st.cumulative = Math.min(st.capacity * 1.02, st.cumulative + inc);
   dmUpdateTelemetryDom();
   if (Math.random() < 0.5) dmPushLog(DM_LOG_POOL[Math.floor(Math.random() * DM_LOG_POOL.length)]);
   const sync = document.getElementById('dmLastSync');
@@ -278,14 +319,6 @@ function dmUpdateTelemetryDom() {
   if (rateEl) rateEl.textContent = dmFormatTons(st.hourlyRate);
   const cumEl = document.getElementById('dmCumulative');
   if (cumEl) cumEl.textContent = dmFormatTons(st.cumulative);
-  const pct = Math.min(100, (st.cumulative / st.plan) * 100);
-  const pctEl = document.getElementById('dmCumulativePct');
-  if (pctEl) pctEl.textContent = `(${pct.toFixed(1)}%)`;
-  const bar = document.getElementById('dmProgressBar');
-  if (bar) bar.style.width = `${Math.min(100, pct)}%`;
-  const remaining = Math.max(0, st.plan - st.cumulative);
-  const remEl = document.getElementById('dmRemaining');
-  if (remEl) remEl.textContent = remaining <= 0 ? 'Selesai' : dmFormatDuration((remaining / st.hourlyRate) * 3600);
   const wx = document.getElementById('dmWeather');
   if (wx) {
     const wind = (st.windBase + Math.sin(Date.now() / 9000) * 1.5).toFixed(1);
@@ -447,7 +480,7 @@ function dmDrawMotherVessel(ctx, t) {
   ctx.strokeRect(hx, hy, hw, hh);
 
   const st = DM_STATE;
-  const ratio = st ? Math.min(1, st.cumulative / st.plan) : 0.1;
+  const ratio = st ? Math.min(1, st.cumulative / st.capacity) : 0.1;
   const fillH = hh * Math.max(0.04, ratio);
   const fillY = hy + hh - fillH;
 
@@ -555,7 +588,6 @@ function dmGenerateReport() {
     angle: a,
     dataUrl: dmCaptureFrame(document.getElementById(`dm-canvas-${a.key}`), a),
   }));
-  const pct = Math.min(100, (st.cumulative / st.plan) * 100);
   const elapsedSec = st.seedElapsedSec + (Date.now() - st.startedAt) / 1000;
 
   const html = `
@@ -568,7 +600,7 @@ function dmGenerateReport() {
         </div>
       </div>
       <div class="dm-report-meta">
-        ${dmReportMetaRow('Customer', target.customerName)}
+        ${dmReportMetaRow('Shipper', target.customerName)}
         ${dmReportMetaRow('Booking Number', target.bookNumber)}
         ${dmReportMetaRow('Mother Vessel', target.vessel)}
         ${dmReportMetaRow('Barge / Tugboat', `${target.barge || '-'} / ${target.tug || '-'}`)}
@@ -576,9 +608,7 @@ function dmGenerateReport() {
         ${dmReportMetaRow('Report Generated', new Date().toLocaleString())}
       </div>
       <div class="dm-report-stats">
-        ${dmReportStat('Cargo Plan', `${dmFormatTons(st.plan)} MT`)}
         ${dmReportStat('Cumulative Discharged', `${dmFormatTons(st.cumulative)} MT`)}
-        ${dmReportStat('Completion', `${pct.toFixed(1)}%`)}
         ${dmReportStat('Discharge Rate', `${dmFormatTons(st.hourlyRate)} t/h`)}
         ${dmReportStat('Elapsed', dmFormatDuration(elapsedSec))}
       </div>
@@ -605,7 +635,8 @@ function dmGenerateReport() {
       <div class="dm-report-footer">Generated automatically by PDP Discharge Monitoring System. For internal operational reporting.</div>
     </div>
   `;
-  const el = document.getElementById('dmReportPrint');
+  const el = pdpPrintArea('dmReportPrint');
   if (el) el.innerHTML = html;
+  pdpSetPrintTitle('Laporan Discharge Monitoring', target.bookNumber, target.vessel, new Date().toISOString().slice(0, 10));
   window.print();
 }

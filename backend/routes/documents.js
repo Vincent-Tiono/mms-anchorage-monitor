@@ -4,6 +4,8 @@ const crypto = require('crypto');
 const express = require('express');
 const multer = require('multer');
 const pool = require('../db/pool');
+const { resolveCustomerId, requireCustomerWrite } = require('../middleware/auth');
+const { MAX_UPLOAD_BYTES, uploadFileFilter, uploadOrReject, sendInlinePreview } = require('../lib/uploadSafety');
 
 const router = express.Router();
 
@@ -31,7 +33,7 @@ const storage = multer.diskStorage({
     cb(null, `${req.params.type}-${unique}${path.extname(file.originalname)}`);
   },
 });
-const upload = multer({ storage, limits: { fileSize: 10 * 1024 * 1024 } });
+const upload = multer({ storage, limits: { fileSize: MAX_UPLOAD_BYTES }, fileFilter: uploadFileFilter });
 
 function requireKnownType(req, res, next) {
   if (!DOC_TYPE_KEYS.has(req.params.type)) return res.status(404).json({ error: 'unknown doc type' });
@@ -39,47 +41,80 @@ function requireKnownType(req, res, next) {
 }
 
 router.get('/', async (req, res) => {
-  const [rows] = await pool.query('SELECT * FROM company_documents');
+  const customerId = resolveCustomerId(req);
+  if (!customerId) return res.status(400).json({ error: 'customerId required' });
+
+  const [rows] = await pool.query('SELECT * FROM company_documents WHERE customer_id = ?', [customerId]);
   const byType = Object.fromEntries(rows.map(r => [r.doc_type, r]));
   const list = DOC_TYPES.map(d => ({
     key: d.key,
     label: d.label,
     original_filename: byType[d.key]?.original_filename || null,
     uploaded_at: byType[d.key]?.uploaded_at || null,
+    expiry_date: byType[d.key]?.expiry_date || null,
   }));
   res.json(list);
 });
 
-router.post('/:type', requireKnownType, upload.single('file'), async (req, res) => {
+router.post('/:type', requireCustomerWrite, requireKnownType, uploadOrReject(upload.single('file')), async (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'no file' });
+  const customerId = req.user.customerId;
+  const expiryDate = req.body.expiryDate || null;
 
-  const [existing] = await pool.query('SELECT stored_filename FROM company_documents WHERE doc_type = ?', [req.params.type]);
+  const [existing] = await pool.query(
+    'SELECT stored_filename FROM company_documents WHERE customer_id = ? AND doc_type = ?',
+    [customerId, req.params.type]
+  );
   if (existing[0]?.stored_filename) {
     fs.unlink(path.join(UPLOAD_DIR, existing[0].stored_filename), () => {});
   }
 
   await pool.query(
-    `INSERT INTO company_documents (doc_type, original_filename, stored_filename, uploaded_at)
-     VALUES (?, ?, ?, NOW())
+    `INSERT INTO company_documents (customer_id, doc_type, original_filename, stored_filename, uploaded_at, expiry_date)
+     VALUES (?, ?, ?, ?, NOW(), ?)
      ON DUPLICATE KEY UPDATE original_filename = VALUES(original_filename),
-       stored_filename = VALUES(stored_filename), uploaded_at = VALUES(uploaded_at)`,
-    [req.params.type, req.file.originalname, req.file.filename]
+       stored_filename = VALUES(stored_filename), uploaded_at = VALUES(uploaded_at),
+       expiry_date = VALUES(expiry_date)`,
+    [customerId, req.params.type, req.file.originalname, req.file.filename, expiryDate]
   );
   res.json({ ok: true });
 });
 
 router.get('/:type/file', requireKnownType, async (req, res) => {
-  const [rows] = await pool.query('SELECT * FROM company_documents WHERE doc_type = ?', [req.params.type]);
+  const customerId = resolveCustomerId(req);
+  if (!customerId) return res.status(400).json({ error: 'customerId required' });
+
+  const [rows] = await pool.query(
+    'SELECT * FROM company_documents WHERE customer_id = ? AND doc_type = ?',
+    [customerId, req.params.type]
+  );
   const doc = rows[0];
   if (!doc?.stored_filename) return res.status(404).json({ error: 'no file' });
   res.download(path.join(UPLOAD_DIR, doc.stored_filename), doc.original_filename);
 });
 
-router.delete('/:type', requireKnownType, async (req, res) => {
-  const [rows] = await pool.query('SELECT stored_filename FROM company_documents WHERE doc_type = ?', [req.params.type]);
+router.get('/:type/preview', requireKnownType, async (req, res) => {
+  const customerId = resolveCustomerId(req);
+  if (!customerId) return res.status(400).json({ error: 'customerId required' });
+
+  const [rows] = await pool.query(
+    'SELECT * FROM company_documents WHERE customer_id = ? AND doc_type = ?',
+    [customerId, req.params.type]
+  );
+  const doc = rows[0];
+  if (!doc?.stored_filename) return res.status(404).json({ error: 'no file' });
+  sendInlinePreview(res, path.join(UPLOAD_DIR, doc.stored_filename), doc.original_filename, doc.stored_filename);
+});
+
+router.delete('/:type', requireCustomerWrite, requireKnownType, async (req, res) => {
+  const customerId = req.user.customerId;
+  const [rows] = await pool.query(
+    'SELECT stored_filename FROM company_documents WHERE customer_id = ? AND doc_type = ?',
+    [customerId, req.params.type]
+  );
   const stored = rows[0]?.stored_filename;
   if (stored) fs.unlink(path.join(UPLOAD_DIR, stored), () => {});
-  await pool.query('DELETE FROM company_documents WHERE doc_type = ?', [req.params.type]);
+  await pool.query('DELETE FROM company_documents WHERE customer_id = ? AND doc_type = ?', [customerId, req.params.type]);
   res.json({ ok: true });
 });
 

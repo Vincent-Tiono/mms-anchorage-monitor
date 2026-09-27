@@ -1,5 +1,7 @@
 # Form 3D approve/reject: one narrow write exception to Master read-only
 
+**Status: superseded by ADR-0007** — the multi-stage status flow this ADR introduced (`FORM3D_REQUESTED`/`FORM3D_APPROVED`/`FORM3D_REJECTED`/`SUBMITTED`/`ONPROGRESS`/`DONE`/`CANCEL`) was collapsed back to a single Approve/Reject decision. The core idea — Master gets exactly one write action, gated by role, closing the audit gap via `review.form3DDecidedBy`/`form3DDecidedAt` — still holds; see ADR-0007 for the current status names and routes.
+
 ADR-0002 chose Master User read-only-only for v1, specifically to avoid the impersonation/audit-trail complexity of letting Master act on a Customer's behalf. The Form 3D compliance check needs Master to actually decide something — approve or reject — and that decision has to land as a real status change on the Booking Order, not just be observed.
 
 We carved out exactly one write action for Master: Approve/Reject on a Booking Order's Form 3D submission (`FORM3D_REQUESTED` → `FORM3D_APPROVED` or `FORM3D_REJECTED`). Every other control on the Master drill-down stays disabled, per ADR-0002's existing pattern (`boMasterView` disables all inputs/buttons). This is not a reopening of ADR-0002 — Master still cannot edit, submit, or upload on a Customer's behalf anywhere else.

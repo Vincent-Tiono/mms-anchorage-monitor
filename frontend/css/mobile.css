@@ -1,0 +1,166 @@
+/* Mobile / small-tablet overrides. Loaded last. Every rule lives inside a
+   max-width media query so the laptop/desktop layout is never affected. */
+
+@media (max-width: 768px) {
+  html, body { -webkit-text-size-adjust: 100%; }
+
+  /* ---- Shell ---- */
+  .content { padding: 16px 14px; -webkit-overflow-scrolling: touch; }
+  .content h1 { font-size: 22px; margin-bottom: 14px; }
+  .page-head { flex-direction: column; align-items: flex-start; gap: 4px; }
+  .breadcrumb { font-size: 13px; }
+  .footer { padding: 12px 14px; }
+  .topbar-icons { gap: 12px; }
+
+  /* ---- Touch targets ---- */
+  .nav-item, .subitem { min-height: 44px; box-sizing: border-box; }
+  .icon-btn, .sidebar-toggle { min-width: 44px; min-height: 44px; justify-content: center; }
+  .btn, button.btn { min-height: 40px; }
+  .user-menu-item { min-height: 44px; box-sizing: border-box; }
+
+  /* ---- Inputs: 16px stops iOS zoom-on-focus ---- */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  select, textarea,
+  .pdp-ss-trigger, .pdp-ss-search input {
+    font-size: 16px !important;
+  }
+
+  /* ---- Multi-column form grids collapse ---- */
+  .ci-grid,
+  .ci-grid-4col,
+  .ci-grid.bo-filter-inline,
+  .ci-grid.bo-filter-inline-3,
+  .op-form-grid,
+  .pc-modal-grid,
+  .mcv-tables,
+  .bor-detail-grid,
+  .bor-two-col,
+  .pdp-grid-2 {
+    grid-template-columns: 1fr !important;
+    gap: 16px !important;
+  }
+  .op-form-actions, .bo-filter-actions { justify-content: stretch; }
+  .op-form-actions .btn, .bo-filter-actions .btn { flex: 1; }
+
+  /* ---- Company Information stepper: horizontal strip on top ---- */
+  .ci-layout { flex-direction: column; }
+  .ci-steps {
+    width: auto;
+    display: flex;
+    overflow-x: auto;
+    padding: 0;
+    border-right: none;
+    border-bottom: 1px solid #eee;
+    -webkit-overflow-scrolling: touch;
+  }
+  .ci-step {
+    flex: 0 0 auto;
+    padding: 12px 16px;
+    border-left: none;
+    border-bottom: 3px solid transparent;
+    white-space: nowrap;
+  }
+  .ci-step.active { border-left-color: transparent; border-bottom-color: var(--sidebar-active); }
+  .ci-content { padding: 18px 14px; }
+
+  /* ---- Cards ---- */
+  .bo-card { padding: 16px 14px; }
+  .doc-card { max-width: 100%; }
+  .card-row { padding: 14px; }
+  .doc-table th, .doc-table td { padding: 12px 14px; }
+
+  /* ---- Toolbars & filter bars wrap ---- */
+  .bo-toolbar, .bo-toolbar-split, .op-filter-bar { flex-wrap: wrap; }
+  .bo-toolbar { justify-content: stretch; }
+  .bo-toolbar .btn { flex: 1 1 auto; }
+  .op-search-wrap { max-width: none; flex: 1 1 100%; }
+  .op-filter-bar-actions { margin-left: 0; width: 100%; }
+  .bo-pagination { padding: 12px 14px; justify-content: center; }
+
+  /* ---- Tables scroll horizontally inside their card ---- */
+  .doc-card, .bor-table-scroll, .wx-tl-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+  /* ---- Modals: full-screen sheets, body scrolls, footer stays ---- */
+  .doc-preview-overlay,
+  #pcUploadOverlay,
+  #borBargeModalOverlay,
+  .modal-overlay {
+    padding: 0 !important;
+    align-items: stretch !important;
+  }
+  .doc-preview-card,
+  .pc-modal-card.pc-modal-card,
+  #pcUploadOverlay.pc-has-preview .pc-modal-card.pc-modal-card,
+  #borBargeModalOverlay.bor-has-preview .pc-modal-card.pc-modal-card,
+  #borBargeModalOverlay .pc-modal-card.pc-modal-card.bor-barge-modal-card,
+  .modal-overlay > .modal-card {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    border-radius: 0 !important;
+  }
+  .pc-modal-card .doc-preview-head, .doc-preview-head { padding: 14px; }
+  .pc-modal-grid { padding: 16px 14px !important; }
+  .pc-modal-card .ci-actions { padding: 10px 14px; flex-wrap: wrap; }
+  .pc-modal-error { margin: 0 14px; }
+  .pc-modal-preview.pc-modal-preview-visible { padding: 0 14px 16px; }
+  .doc-preview-foot { padding: 10px 14px; }
+  #borBargeModalOverlay .ci-grid.bor-docfiles-row > .ci-field { flex-basis: 220px; min-width: 220px; }
+  #borPreviewRow.bor-docfiles-row > .pc-modal-preview { flex-basis: 280px; min-width: 280px; }
+
+  /* Small confirm/alert dialogs stay centered, just inset from the edges */
+  .pdp-modal-overlay { padding: 16px; box-sizing: border-box; }
+  .pdp-modal-card { padding: 20px 18px; }
+  .pdp-modal-actions { flex-wrap: wrap; }
+  .pdp-modal-actions .btn { flex: 1 1 auto; }
+
+  /* ---- Dropdown panel must not overflow the viewport ---- */
+  .pdp-ss-panel { max-width: calc(100vw - 28px); }
+
+  /* ---- Weather ---- */
+  .wx-layout { flex-direction: column; }
+  .wx-list-col { width: 100%; }
+  .wx-alert-list { max-height: 320px; }
+  .wx-map { height: 280px; }
+  .wx-autocomplete { max-width: none; }
+  .wx-location-card { flex-direction: column; }
+  .wx-map-small { width: 100%; height: 200px; }
+  .wx-now { padding: 14px; gap: 14px; }
+  .wx-now-metrics { margin-left: 0; }
+  .wx-search-row { flex-wrap: wrap; }
+
+  /* ---- Master: period picker + Beranda tables ---- */
+  .master-period-head { gap: 8px; width: 100%; }
+  .master-period { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .master-period .pdp-ss-wrap, .master-period .pdp-ss-wrap:first-child { width: auto; }
+  .master-period-sep { display: none; }
+  .mcv-tables > * { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .de-table { min-width: 540px; }
+  .de-kpi-row, .bc-kpi-row, .bc-rk-kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .de-grid, .de-grid-3, .bc-rk-charts-grid, .bc-detail-layout { grid-template-columns: 1fr !important; }
+
+  /* ---- Discharge Monitoring (CCTV) ---- */
+  .dm-cam-grid, .dm-cam-grid.dm-cam-grid--focused { grid-template-columns: 1fr; grid-template-rows: none; }
+  .dm-cam-grid--focused .dm-cam-tile.dm-focused { grid-column: auto; grid-row: auto; }
+  .dm-telemetry-row { grid-template-columns: repeat(2, 1fr); }
+
+  /* ---- Booking Order detail header: not sticky on phones, wraps ---- */
+  .bor-header-spacer { display: none; }
+  .bor-header { position: static; padding: 16px 14px; gap: 14px; }
+  .bor-header-right { flex-wrap: wrap; gap: 14px; width: 100%; }
+  .bor-header-stat { text-align: left; }
+  .bor-header-divider { display: none; }
+
+  /* ---- Chat ---- */
+  .master-chat-threads { max-height: 200px; }
+  .bor-chat-popup { right: 12px; bottom: 12px; left: 12px; }
+}
+
+@media (max-width: 480px) {
+  .content { padding: 12px 10px; }
+  .content h1 { font-size: 20px; }
+  .bo-card { padding: 14px 12px; }
+  .topbar { padding: 0 10px; }
+}

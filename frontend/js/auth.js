@@ -1,14 +1,24 @@
-const AUTH_API_BASE = '/api/auth';
+const AUTH_API_BASE = window.API_ORIGIN + '/api/auth';
 const TOKEN_KEY = 'pdp_token';
 let currentUser = null;
+
+// Set only while a master account is drilled into a specific Shipper's read-only view.
+let MASTER_VIEW_CUSTOMER_ID = null;
+
+function scopedUrl(base) {
+  if (!MASTER_VIEW_CUSTOMER_ID) return base;
+  return base + (base.includes('?') ? '&' : '?') + 'customerId=' + MASTER_VIEW_CUSTOMER_ID;
+}
 
 function getToken() {
   return localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY);
 }
 
-function setToken(token, remember) {
+function setToken(token) {
+  // Always persist to localStorage (not sessionStorage) so a session survives
+  // being opened in a new tab, e.g. via the sidebar drag-to-new-tab feature.
   clearToken();
-  (remember ? localStorage : sessionStorage).setItem(TOKEN_KEY, token);
+  localStorage.setItem(TOKEN_KEY, token);
 }
 
 function clearToken() {
@@ -38,11 +48,21 @@ async function apiFetch(url, opts) {
 }
 
 const PDP_VESSEL_IMG = 'img/pdp.jpg';
+const PDP_LOGO_IMG = 'img/pdp-logo.png';
+const GALAXY_LOGO_IMG = 'img/galaxy-logo.png';
 const PDP_EYE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
 
 function authShell(bodyHtml) {
   return `<div class="auth-screen"><div class="pdp-plate">${bodyHtml}</div></div>`;
 }
+
+const PDP_TOPBAR = `
+  <div class="pdp-topbar">
+    <div class="pdp-topbar-galaxy"><img src="${GALAXY_LOGO_IMG}" alt="Galaxy"></div>
+    <div class="pdp-topbar-divider"></div>
+    <div class="pdp-topbar-pdp"><img src="${PDP_LOGO_IMG}" alt="PDP"></div>
+  </div>
+`;
 
 function renderLogin(flash) {
   document.getElementById('appRoot').style.display = 'none';
@@ -51,13 +71,9 @@ function renderLogin(flash) {
     <div class="pdp-hero">
       <img src="${PDP_VESSEL_IMG}" alt="MV Permata Borneo 1">
     </div>
-    <div class="pdp-caption">
-      <span class="pdp-cap pdp-cap-accent">MV Permata Borneo 1 — Floating transshipment crane</span>
-      <span class="pdp-cap pdp-cap-muted">Muara Berau · 00°21′S</span>
-    </div>
+    ${PDP_TOPBAR}
     <div class="pdp-body">
       <div class="pdp-head-row">
-        <div class="pdp-badge">PDP</div>
         <div>
           <h2>Masuk ke akun Anda</h2>
           <div class="pdp-sub">Prima Dermaga Perkasa — manajemen bongkar muat &amp; dokumen</div>
@@ -67,7 +83,7 @@ function renderLogin(flash) {
       <div class="pdp-error" id="loginError" style="display:none;"></div>
       <form onsubmit="return handleLogin(event)">
         <div class="pdp-grid-2" style="margin-bottom:18px">
-          <div class="pdp-field"><span class="pdp-lbl">Email</span><input class="pdp-in" type="email" id="loginEmail" required autocomplete="username" value="traffic@mhucoal.co.id"></div>
+          <div class="pdp-field"><span class="pdp-lbl">Email</span><input class="pdp-in" type="email" id="loginEmail" required autocomplete="username"></div>
           <div class="pdp-field"><span class="pdp-lbl">Password</span><input class="pdp-in" type="password" id="loginPassword" required autocomplete="current-password"></div>
         </div>
         <div class="pdp-row" style="margin-bottom:18px">
@@ -89,13 +105,9 @@ function renderRegister() {
     <div class="pdp-hero pdp-hero--compact">
       <img src="${PDP_VESSEL_IMG}" alt="MV Permata Borneo 1">
     </div>
-    <div class="pdp-caption">
-      <span class="pdp-cap pdp-cap-accent">MV Permata Borneo 1 — Floating transshipment crane</span>
-      <span class="pdp-cap pdp-cap-muted">Pendaftaran akun · Langkah 1 dari 2</span>
-    </div>
+    ${PDP_TOPBAR}
     <div class="pdp-body">
       <div class="pdp-head-row">
-        <div class="pdp-badge">PDP</div>
         <div>
           <h2>Buat akun baru</h2>
           <div class="pdp-sub">Daftar untuk mengakses sistem bongkar muat.</div>
@@ -151,7 +163,7 @@ async function handleLogin(evt) {
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Login gagal');
-    setToken(data.token, remember);
+    setToken(data.token);
     currentUser = data.user;
     document.getElementById('userMenuEmail').textContent = data.user.email;
     document.getElementById('userMenuName').textContent = data.user.name || data.user.email;

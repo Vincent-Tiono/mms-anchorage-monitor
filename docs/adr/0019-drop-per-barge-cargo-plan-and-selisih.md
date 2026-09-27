@@ -1,0 +1,11 @@
+# Drop the per-Barge Cargo Plan and the Aktual-vs-Plan Selisih
+
+Each Barge trip used to carry a `plan` and an `aktual` tonnage, and PDP rolled both up into a Selisih (Aktual − Plan) on the Shipper's Dasbor, the Master Beranda, the Booking Order footer and Discharge Monitoring. The customer does not want PDP to compare loaded cargo against a per-trip plan, so the plan and every difference derived from it are removed. Only Cargo Aktual is kept.
+
+- **Removed:** the Cargo Plan input, column, footer total and print figures on the Barge Schedule; the Total Rencana / Selisih figures and columns on the Master Beranda (endpoint renamed `/api/master/cargo-variance` → `/cargo-aktual`); the Shipper Dasbor tolerance badge and "belum dimuat" counter; the Discharge Monitoring progress bar, "Est. Remaining", completion % and Cargo Plan stats. The CCTV simulator keeps an internal `capacity` only to scale its fake feed.
+- **Kept, deliberately:** the order-level `cargo_loading_plan`, `final_cargo` and Stowage Plan ("Rencana Jumlah Cargo") fields. They are Booking Order and Form 3D inputs, not per-trip plans, and Bea Cukai still shows them. Only the Review page's "sum of trip plans vs order target" note went.
+- **Bea Cukai tonnage now means Cargo Aktual.** `barges.jumlah_muatan_tongkang` was filled from the trip's plan and feeds Bea Cukai's anchorage tonnage and Form 3D SUM/AVG stats. It is now filled from `aktual` — at registration and again each time the Shipper records an aktual (`PUT /:bookNumber/barges/:index`). Because Aktual only exists once loading starts, those stats read 0/empty for an order until then. `backend/scripts/sync-barge-tonnage-from-aktual.js` backfills existing rows (dry run by default, `--commit` to apply).
+- **Old data stays dormant.** `plan` inside stored `review.barges[]` is not migrated away; nothing reads it, and the next save of an order drops it.
+- **Barge → Form 3D pick removed in the same change set.** New trips join the order's first Form 3D (`bargeForm3dNumber()`); a trip carrying an earlier explicit `form3DNumber` keeps it so customs registrations stay put. This softens ADR-0017's "per-barge Form 3D picker is untouched".
+
+Hard to reverse because the plan figures are no longer written or shown: bringing the concept back means asking Shippers to re-enter plans.

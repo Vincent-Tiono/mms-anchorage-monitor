@@ -14,6 +14,9 @@
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/auth.css">
 <link rel="stylesheet" href="css/dischargeMonitoring.css">
+<link rel="stylesheet" href="css/beaCukai.css">
+<link rel="stylesheet" href="css/masterTheme.css">
+<link rel="stylesheet" href="css/mobile.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 </head>
 <body>
@@ -21,7 +24,8 @@
 <div class="app" id="appRoot" style="display:none;">
   <div class="sidebar" id="sidebar">
     <div class="sidebar-header">
-      <img src="img/pdp-logo.png" alt="Prima Dermaga Perkasa" class="sidebar-header-logo">
+      <img src="img/galaxy-logo.png" alt="Galaxy" class="sidebar-header-logo sidebar-logo-full">
+      <img src="img/galaxy-favicon.png" alt="Galaxy" class="sidebar-header-logo sidebar-logo-mini">
     </div>
     <div class="nav">
       <div class="nav-item active" data-page="dashboard" onclick="showPage('dashboard', this)">
@@ -53,32 +57,16 @@
         </div>
         <div class="submenu submenu-nested open" id="regularSubmenu">
           <div class="subitem" draggable="true" data-page="booking-single-order" onclick="showPage('booking-single-order', this)">Order Tunggal</div>
-          <div class="subitem" draggable="true" data-page="booking-join-cargo" onclick="showPage('booking-join-cargo', this)">Daftar Join Cargo</div>
+          <!-- <div class="subitem" draggable="true" data-page="booking-join-cargo" onclick="showPage('booking-join-cargo', this)">Daftar Join Cargo</div> -->
         </div>
       </div>
       <!-- <div class="nav-item" data-page="operation" onclick="showPage('operation', this)">
         <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span><span class="nav-label"> Operasi</span>
       </div> -->
-      <div class="nav-item disabled"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></span><span class="nav-label"> SPK</span> <span class="nav-chevron"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></span></div>
+      <!-- <div class="nav-item disabled"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></span><span class="nav-label"> SPK</span> <span class="nav-chevron"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></span></div>
       <div class="nav-item disabled"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span><span class="nav-label"> Faktur</span> <span class="nav-chevron"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></span></div>
       <div class="nav-item disabled"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg></span><span class="nav-label"> Kelebihan Bayar</span></div>
-      <div class="nav-item disabled"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></span><span class="nav-label"> Daftar Ekspor</span></div>
-
-      <div class="nav-item" onclick="toggleUtilitas()">
-        <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></span><span class="nav-label"> Utilitas</span>
-        <span class="nav-chevron open" id="utilitasChevron"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>
-      </div>
-      <div class="submenu open" id="utilitasSubmenu">
-        <div class="subitem-group" onclick="toggleWeather()">
-          <span>Cuaca</span>
-          <span class="nav-chevron open" id="weatherChevron"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>
-        </div>
-        <div class="submenu submenu-nested open" id="weatherSubmenu">
-          <div class="subitem" draggable="true" data-page="weather-nowcast" onclick="showPage('weather-nowcast', this)">Peringatan Dini Cuaca (Nowcast)</div>
-          <div class="subitem" draggable="true" data-page="weather-forecast" onclick="showPage('weather-forecast', this)">Prakiraan Cuaca</div>
-        </div>
-        <div class="subitem" draggable="true" data-page="jisdor-kurs" onclick="showPage('jisdor-kurs', this)">Jisdor &amp; Kurs</div>
-      </div>
+      <div class="nav-item disabled"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></span><span class="nav-label"> Daftar Ekspor</span></div> -->
     </div>
 
     <div class="sidebar-others">
@@ -88,6 +76,9 @@
       </div>
       <div class="nav-item" data-page="support" onclick="showPage('support', this)">
         <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg></span><span class="nav-label"> Dukungan</span>
+      </div>
+      <div class="nav-item" data-page="utilitas" onclick="showPage('utilitas', this)">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></span><span class="nav-label"> Utilitas</span>
       </div>
     </div>
 
@@ -107,13 +98,42 @@
     </div>
   </div>
 
+  <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="setMobileSidebarOpen(false)"></div>
+
   <div class="main">
     <div class="topbar">
       <button class="sidebar-toggle" id="sidebarToggle" onclick="toggleSidebar()">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
       </button>
+      <div class="topbar-brand-bc" aria-hidden="true">
+        <img src="img/bc-logo.png" alt="" class="topbar-brand-bc-logo">
+        <span class="topbar-brand-bc-text">Kantor Pengawasan dan Pelayanan Bea Cukai</span>
+      </div>
       <div class="topbar-icons">
-        <span class="icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span>
+        <div class="topbar-clock" id="topbarClock">
+          <button type="button" class="icon-btn topbar-clock-btn" id="topbarClockBtn" onclick="toggleClockPanel()" aria-label="Tanggal dan waktu">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          </button>
+          <div class="topbar-clock-text"><span id="topbarClockDate"></span><span id="topbarClockTime"></span></div>
+          <div class="clock-panel" id="clockPanel"><span id="clockPanelDate"></span><span id="clockPanelTime"></span></div>
+        </div>
+        <div class="notif-wrap">
+          <button type="button" class="icon-btn notif-bell" id="notifBell" onclick="toggleNotifPanel()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span class="notif-badge" id="notifBadge" hidden></span>
+          </button>
+          <div class="notif-panel" id="notifPanel">
+            <div class="notif-panel-header">
+              <span>Notifikasi</span>
+              <button type="button" class="notif-dismiss-all" onclick="dismissAllNotifications(event)" aria-label="Hapus semua notifikasi" title="Hapus semua notifikasi">x</button>
+            </div>
+            <div class="notif-tabs" id="notifTabs" hidden>
+              <button type="button" class="notif-tab" data-category="operator" onclick="setNotifCategory('operator')">Operator <span class="notif-tab-badge" id="notifTabBadge_operator" hidden></span></button>
+              <button type="button" class="notif-tab" data-category="pengawasan" onclick="setNotifCategory('pengawasan')">Pengawasan <span class="notif-tab-badge" id="notifTabBadge_pengawasan" hidden></span></button>
+            </div>
+            <div class="notif-panel-list" id="notifList"></div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -129,19 +149,34 @@
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://unpkg.com/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://unpkg.com/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/searchSelect.js"></script>
 <script src="js/pdpModal.js"></script>
+<script src="js/uploadLimit.js"></script>
 <script src="js/auth.js"></script>
+<script src="js/notifications.js"></script>
 <script src="js/companyInformation.js"></script>
 <script src="js/documents.js"></script>
 <script src="js/partnerCooperation.js"></script>
 <script src="js/weather.js"></script>
 <script src="js/jisdorKurs.js"></script>
+<script src="js/utilitas.js"></script>
 <script src="js/bookingOrder.js"></script>
 <script src="js/operation.js"></script>
 <script src="js/vesselScheduler.js"></script>
 <script src="js/master.js"></script>
-<script src="js/tongkang.js"></script>
+<script src="js/masterChat.js"></script>
+<script src="js/customerChat.js"></script>
+<script src="js/masterVesselCalendar.js"></script>
+<script src="js/masterBookingList.js"></script>
 <script src="js/dischargeMonitoring.js"></script>
+<script src="js/dischargeMonitoringFoto.js"></script>
+<script src="js/beaCukai.js"></script>
+<script src="js/dashboardEkspor.js"></script>
+<script src="js/customerDashboard.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

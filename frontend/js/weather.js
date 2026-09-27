@@ -1,4 +1,4 @@
-const WEATHER_API_BASE = '/api/weather';
+const WEATHER_API_BASE = window.API_ORIGIN + '/api/weather';
 const ID_CENTER = [-2.5, 118];
 const ID_ZOOM = 5;
 
@@ -10,8 +10,20 @@ const SEVERITY_COLOR = {
   Unknown: '#78909c',
 };
 
+const SEVERITY_LABEL_ID = {
+  Extreme: 'Ekstrem',
+  Severe: 'Berat',
+  Moderate: 'Sedang',
+  Minor: 'Ringan',
+  Unknown: 'Tidak Diketahui',
+};
+
 function severityColor(sev) {
   return SEVERITY_COLOR[sev] || SEVERITY_COLOR.Unknown;
+}
+
+function severityLabel(sev) {
+  return SEVERITY_LABEL_ID[sev] || sev;
 }
 
 function fmtDateTime(iso) {
@@ -45,11 +57,11 @@ function wxNowcastPageHtml() {
   return `
     <div class="page-head">
       <h1>Peringatan Dini Cuaca (Nowcast)</h1>
-      <div class="breadcrumb">Weather <span class="current">/ Nowcast</span></div>
+      <div class="breadcrumb">${utilitasCrumbHtml()} <span class="current">/ Cuaca / Nowcast</span></div>
     </div>
     <div class="wx-legend">
-      <span class="wx-legend-title">Severity:</span>
-      ${Object.keys(SEVERITY_COLOR).map(k => `<span class="wx-badge" style="background:${SEVERITY_COLOR[k]}">${k}</span>`).join('')}
+      <span class="wx-legend-title">Tingkat Bahaya:</span>
+      ${Object.keys(SEVERITY_COLOR).map(k => `<span class="wx-badge" style="background:${SEVERITY_COLOR[k]}">${severityLabel(k)}</span>`).join('')}
     </div>
     <div class="wx-layout">
       <div class="wx-list-col">
@@ -126,10 +138,10 @@ async function wxSelectAlert(capId, cardEl) {
 
     detailEl.innerHTML = `
       <div class="wx-detail-card">
-        <span class="wx-badge" style="background:${severityColor(d.severity)}">${d.severity}</span>
+        <span class="wx-badge" style="background:${severityColor(d.severity)}">${severityLabel(d.severity)}</span>
         <h3>${d.headline}</h3>
         <div class="wx-detail-row"><strong>Kejadian:</strong> ${d.event}</div>
-        <div class="wx-detail-row"><strong>Urgency:</strong> ${d.urgency} &nbsp; <strong>Certainty:</strong> ${d.certainty}</div>
+        <div class="wx-detail-row"><strong>Urgensi:</strong> ${d.urgency} &nbsp; <strong>Kepastian:</strong> ${d.certainty}</div>
         <div class="wx-detail-row"><strong>Berlaku:</strong> ${fmtDateTime(d.effective)} – ${fmtDateTime(d.expires)}</div>
         <div class="wx-detail-row"><strong>Wilayah:</strong> ${d.areas.map(a => a.areaDesc).join(', ')}</div>
         <p class="wx-detail-desc">${(d.description || '').replace(/\n/g, '<br>')}</p>
@@ -147,13 +159,13 @@ async function wxSelectAlert(capId, cardEl) {
 let forecastMap = null;
 let forecastMarker = null;
 
-const WX_DEFAULT_ADM4 = '31.71.03.1001';
+const WX_DEFAULT_ADM4 = '64.02.02.2004';
 
 function wxForecastPageHtml() {
   return `
     <div class="page-head">
       <h1>Prakiraan Cuaca</h1>
-      <div class="breadcrumb">Weather <span class="current">/ Forecast</span></div>
+      <div class="breadcrumb">${utilitasCrumbHtml()} <span class="current">/ Cuaca / Prakiraan</span></div>
     </div>
     <div class="wx-search-row">
       <div class="wx-autocomplete">
@@ -172,7 +184,7 @@ let wxSuggestReqId = 0;
 
 async function renderWeatherForecast(contentEl) {
   contentEl.innerHTML = wxForecastPageHtml();
-  document.getElementById('wxPlaceInput').value = 'Kemayoran, Jakarta Pusat';
+  document.getElementById('wxPlaceInput').value = 'Loa Kulu Kota, Loa Kulu, Kabupaten Kutai Kartanegara, Kalimantan Timur';
   await wxLoadForecast(wxSelectedAdm4);
 }
 
@@ -254,6 +266,11 @@ const WIND_DIR_DEG = {
   W: 270, WNW: 292.5, NW: 315, NNW: 337.5,
 };
 
+// BMKG's ws is always km/h (no unit option in the API); show knots, the marine standard
+function wxKnots(kmh) {
+  return Number.isFinite(kmh) ? (kmh / 1.852).toFixed(1) : '-';
+}
+
 function wxMetricHtml(label, valueHtml, subHtml) {
   return `
     <div class="wx-metric">
@@ -276,7 +293,7 @@ function wxNowHtml(slot, timezone) {
   const windArrow = windDeg != null
     ? `<span class="wx-metric-arrow" style="transform:rotate(${(windDeg + 180) % 360}deg)">↑</span>` : '';
   const windMetric = wxMetricHtml('Angin',
-    `${slot.ws ?? '-'}<span class="wx-metric-unit">km/j</span>`,
+    `${wxKnots(slot.ws)}<span class="wx-metric-unit">kt</span>`,
     `<span>${WIND_DIR_ID[slot.wd] || slot.wd || '-'}</span>${windArrow}`);
 
   const visMetric = wxMetricHtml('Jarak Pandang',
@@ -327,7 +344,7 @@ function wxTimelineHtml(days) {
   const humRow = flat.map((s, i) => wxTlCell(`${s.hu ?? '-'}%`, i, dayStartSet, 'wx-tl-hum')).join('');
 
   const windSpeedRow = flat.map((s, i) =>
-    wxTlCell(`${s.ws ?? '-'}<span class="wx-tl-unit">km/j</span>`, i, dayStartSet, 'wx-tl-wind-speed')).join('');
+    wxTlCell(`${wxKnots(s.ws)}<span class="wx-tl-unit">kt</span>`, i, dayStartSet, 'wx-tl-wind-speed')).join('');
   const windDirRow = flat.map((s, i) => {
     const deg = WIND_DIR_DEG[s.wd] ?? (Number.isFinite(s.wd_deg) ? s.wd_deg : null);
     const arrow = deg != null ? `<span class="wx-metric-arrow" style="transform:rotate(${(deg + 180) % 360}deg)">↑</span>` : '';

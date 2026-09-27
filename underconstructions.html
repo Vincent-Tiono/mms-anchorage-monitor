@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prima Dermaga Perkasa</title>
+<link rel="icon" href="pdp_img/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="pdp_img/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="pdp_img/favicon-16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="pdp_img/favicon-180.png">
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg2: #f4f7fa;
+    --text: #101418;
+    --muted: #6b7480;
+    --accent: #2f6fed;
+    --border: rgba(16,20,24,0.08);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    height: 100%;
+    margin: 0;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: radial-gradient(circle at 50% 0%, var(--bg2), var(--bg) 60%);
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .card {
+    max-width: 560px;
+    width: 100%;
+    text-align: center;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 6px 14px;
+    margin-bottom: 28px;
+  }
+  h1 {
+    font-size: clamp(28px, 5vw, 40px);
+    font-weight: 600;
+    margin: 0 0 16px;
+    line-height: 1.25;
+  }
+  p {
+    color: var(--muted);
+    font-size: 16px;
+    line-height: 1.6;
+    margin: 0 0 32px;
+  }
+  .cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--accent);
+    color: #ffffff;
+    font-weight: 600;
+    text-decoration: none;
+    padding: 14px 26px;
+    border-radius: 10px;
+    font-size: 15px;
+    transition: opacity 0.15s ease;
+  }
+  .cta:hover { opacity: 0.85; }
+  .cta svg { width: 16px; height: 16px; }
+  footer {
+    margin-top: 48px;
+    font-size: 13px;
+    color: #a3adb8;
+  }
+</style>
+</head>
+<body>
+  <div class="card">
+    <!-- <span class="badge">Dalam Pengembangan</span> -->
+    <h1>Website kami sedang dalam tahap pengembangan</h1>
+    <p>
+      Kami sedang menyiapkan tampilan terbaru untuk situs ini.
+      Silakan akses sistem Galaxy Anchorage melalui platform di bawah ini.
+    </p>
+    <a class="cta" href="https://galaxy.primadermagaperkasa.com/" target="_blank" rel="noopener">
+      Buka Sistem Galaxy Anchorage
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7"/><path d="M7 7h10v10"/></svg>
+    </a>
+    <footer>&copy; <span id="year">2026</span> PT Prima Dermaga Perkasa</footer>
+  </div>
+  <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+</body>
+</html>

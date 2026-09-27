@@ -49,10 +49,17 @@
 .pdp-cap-accent { color: var(--pdp-accent-700); }
 .pdp-cap-muted { color: color-mix(in srgb, var(--pdp-text) 45%, transparent); }
 
+/* — topbar: Galaxy wordmark left, PDP badge right — */
+.pdp-topbar { display: flex; align-items: center; gap: 20px; padding: 14px 28px; border-bottom: 1px solid var(--pdp-divider); }
+.pdp-topbar-galaxy { height: 50px; display: flex; align-items: center; }
+.pdp-topbar-galaxy img { height: 100%; width: auto; object-fit: contain; }
+.pdp-topbar-divider { width: 1px; height: 30px; background: var(--pdp-divider); margin-left: auto; }
+.pdp-topbar-pdp { height: 42px; display: flex; align-items: center; }
+.pdp-topbar-pdp img { height: 100%; width: auto; object-fit: contain; }
+
 .pdp-body { padding: 32px 28px 28px; display: flex; flex-direction: column; gap: 18px; }
 
-.pdp-head-row { display: flex; align-items: flex-start; gap: 16px; }
-.pdp-badge { position: relative; width: 46px; height: 46px; display: flex; align-items: center; justify-content: center; font: 700 15px/1 var(--pdp-font-heading); letter-spacing: .04em; color: var(--pdp-accent-800); flex: none; border: 1px solid var(--pdp-divider); }
+.pdp-head-row { display: flex; align-items: center; gap: 16px; }
 .pdp-head-row h2 { margin: 0; font-size: 27px; font-family: var(--pdp-font-heading); font-weight: 600; line-height: 1.15; }
 .pdp-sub { font: 400 13px/1.5 var(--pdp-font-body); color: color-mix(in srgb, var(--pdp-text) 58%, transparent); margin-top: 4px; }
 
@@ -120,6 +127,7 @@
 @media (max-width: 640px) {
   .pdp-body { padding: 24px 20px 22px; }
   .pdp-caption { padding: 8px 20px; }
+  .pdp-topbar { padding: 10px 20px; }
   .pdp-grid-2 { grid-template-columns: 1fr; }
   .pdp-row { flex-direction: column; align-items: stretch; gap: 12px; }
   .pdp-row-actions { justify-content: space-between; }

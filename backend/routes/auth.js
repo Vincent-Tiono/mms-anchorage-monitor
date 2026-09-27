@@ -8,7 +8,7 @@ const router = express.Router();
 
 function signToken(user, remember) {
   return jwt.sign(
-    { sub: user.id, email: user.email, name: user.name },
+    { sub: user.id, email: user.email, name: user.name, role: user.role, customerId: user.customer_id },
     process.env.PDP_JWT_SECRET,
     { expiresIn: remember ? '30d' : '12h' }
   );
@@ -22,12 +22,18 @@ router.post('/register', async (req, res) => {
   if (existing.length) return res.status(409).json({ error: 'email sudah terdaftar' });
 
   const hash = await bcrypt.hash(password, 10);
-  const [result] = await pool.query(
-    'INSERT INTO users (email, name, password_hash) VALUES (?, ?, ?)',
-    [email, name || null, hash]
+  // No invite flow yet — a new registration provisions its own new Shipper.
+  const [customerResult] = await pool.query(
+    'INSERT INTO customers (name) VALUES (?)',
+    [name || email]
   );
-  const user = { id: result.insertId, email, name };
-  res.json({ token: signToken(user, false), user: { email, name } });
+  const customerId = customerResult.insertId;
+  const [result] = await pool.query(
+    'INSERT INTO users (email, name, password_hash, role, customer_id) VALUES (?, ?, ?, ?, ?)',
+    [email, name || null, hash, 'customer', customerId]
+  );
+  const user = { id: result.insertId, email, name, role: 'customer', customer_id: customerId };
+  res.json({ token: signToken(user, false), user: { email, name, role: user.role } });
 });
 
 router.post('/login', async (req, res) => {
@@ -41,11 +47,11 @@ router.post('/login', async (req, res) => {
   const match = await bcrypt.compare(password, user.password_hash);
   if (!match) return res.status(401).json({ error: 'email atau password salah' });
 
-  res.json({ token: signToken(user, !!remember), user: { email: user.email, name: user.name } });
+  res.json({ token: signToken(user, !!remember), user: { email: user.email, name: user.name, role: user.role } });
 });
 
 router.get('/me', requireAuth, (req, res) => {
-  res.json({ email: req.user.email, name: req.user.name });
+  res.json({ email: req.user.email, name: req.user.name, role: req.user.role });
 });
 
 router.post('/change-password', requireAuth, async (req, res) => {

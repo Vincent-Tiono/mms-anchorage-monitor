@@ -35,10 +35,33 @@ function resolveCustomerId(req) {
   return req.user?.customerId ?? null;
 }
 
-// Master is read-only (ADR-0002) — only a customer account may write.
+// Master is read-only on customer-owned data (ADR-0002) — only a customer account
+// may write company profile, documents, or booking order content. This guard must
+// stay exactly this strict; do not widen it for Bea Cukai supervision routes — use
+// requireMasterSupervisionWrite for those instead (see ADR-0008).
 function requireCustomerWrite(req, res, next) {
   if (req.user?.role !== 'customer') return res.status(403).json({ error: 'master is read-only' });
   next();
 }
 
-module.exports = { requireAuth, requireMaster, resolveCustomerId, requireCustomerWrite };
+// Bea Cukai supervision authority (ADR-0008). There is no separate Bea Cukai role —
+// the customs officer is a Master user in this build — so this guard is role-gated
+// the same way requireMaster is. What makes it different from requireCustomerWrite
+// is scope, not role: it authorizes writes to supervision-status columns and
+// supervision audit records only (Mother Vessel Kawasan Pabean entry approval, barge
+// group approval, Konfirmasi/Teliti/Penelitian Kembali research-state transitions).
+// It must never be used to gate a route that touches customer-owned data — company
+// profile, documents, or booking order content stay under requireCustomerWrite's
+// read-only rule untouched by this guard.
+function requireMasterSupervisionWrite(req, res, next) {
+  if (req.user?.role !== 'master') return res.status(403).json({ error: 'master role required' });
+  next();
+}
+
+module.exports = {
+  requireAuth,
+  requireMaster,
+  resolveCustomerId,
+  requireCustomerWrite,
+  requireMasterSupervisionWrite,
+};
